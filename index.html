@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hm46RVLGQKapAIpQMZzHmcwsgpsJC8IbJPjldifHs/8='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GF1urClrsAGB5l/tJlYheqQk5ThJWNsVet/t3BQRBEg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -747,7 +747,7 @@ function openWheel(){const d=$('wDisc');if(!d.firstChild)WHEEL.forEach((w,i)=>{c
    Every call here does nothing in a browser. Inside the Capacitor shell it reaches four plugins: Haptics,
    NativePurchases (StoreKit 2), and this project's own GameCenter and Vault (native/ibd-native).
    None of them is needed to play: if a plugin is missing or fails, the game carries on without it. */
-const PRODUCT_NOADS='com.jeffersonpike.inkbeforedark.removeads',BOARD_DAILY='com.jeffersonpike.inkbeforedark.tonight';
+const PRODUCT_NOADS='com.inkbeforedark.game.removeads',BOARD_DAILY='com.inkbeforedark.game.tonight';
 const Native={
   get on(){return!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());},
   P(n){return this.on&&window.Capacitor.Plugins?window.Capacitor.Plugins[n]||null:null;},

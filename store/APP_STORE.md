@@ -91,20 +91,21 @@ cd ios/App && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuil
 
 `npm test` runs all of the automated checks: 100 charts, the cards, the native code against stand-ins, the offline audit, and the bench.
 
-## What only Jefferson can do
+## What only the owner can do
 
 1. ~~Point `xcode-select` at Xcode.~~ Done 2026-11-28, and both simulators are now allowed in the Simulator panel.
-2. **Enrol in the Apple Developer Program** (individual, $99 a year) and the **Small Business Program**. Create the app record with bundle id `com.jeffersonpike.inkbeforedark`.
+2. **Enrol in the Apple Developer Program as an organisation, not as an individual**, and in the **Small Business Program**. An individual account shows the account holder's legal name on the App Store as the seller; an organisation account (a registered company with a D-U-N-S number) shows the company's. In EU storefronts Apple also shows a trader's address, phone number and e-mail for an app that earns money, so those should be the company's too. Check Apple's current enrolment pages before choosing. Create the app record with bundle id `com.inkbeforedark.game`.
 3. **In App Store Connect, create two things with exactly these ids** (the code looks for them by name):
 
    | What | Id | Settings |
    |---|---|---|
-   | In-app purchase, non-consumable | `com.jeffersonpike.inkbeforedark.removeads` | Display name "Remove Ads". Description: "No adverts between charts. The supply wheel stays." Price: your call; the plan says $3.99. |
-   | Game Center leaderboard, classic | `com.jeffersonpike.inkbeforedark.tonight` | Name "Tonight's Bay". Integer, high to low. The game shows it scoped to today. Score: 1000 for each night home, plus 10 for each second of tide in hand, less 50 for each strike. |
+   | In-app purchase, non-consumable | `com.inkbeforedark.game.removeads` | Display name "Remove Ads". Description: "No adverts between charts. The supply wheel stays." Price: your call; the plan says $3.99. |
+   | Game Center leaderboard, classic | `com.inkbeforedark.game.tonight` | Name "Tonight's Bay". Integer, high to low. The game shows it scoped to today. Score: 1000 for each night home, plus 10 for each second of tide in hand, less 50 for each strike. |
 
    Attach the leaderboard to the app version, or Game Center is not enabled for it.
-4. **Create an AdMob account**, register the iOS app, create one rewarded and one interstitial unit, and set up a consent message for Europe in AdMob's Privacy & messaging. AdMob wants an `app-ads.txt` at the root of the developer website named in the store listing; for github.io that means a `jeffersonpikejr.github.io` user-site repository holding that one file.
-5. **Confirm the side product is inside his employer's outside-activity policy** before anything is submitted under his name.
+4. **Create an AdMob account**, register the iOS app, create one rewarded and one interstitial unit, and set up a consent message for Europe in AdMob's Privacy & messaging. AdMob wants an `app-ads.txt` at the root of the developer website named in the store listing; for github.io that means a user-site repository (`<account>.github.io`) holding that one file, so the account it lives under should be the game's, not a person's.
+5. **Confirm the side product is inside any employer's outside-activity policy** before anything is submitted.
+6. **Take the owner's name off the project's public address and history.** The files no longer carry it (v0.18.1), but three things outside them still do, and none can be changed from inside the repository: the repository and the live site sit under a GitHub account named after the owner; every commit in the public history is signed with the owner's name and a personal e-mail address; and the Play, issue and privacy links in `README.md`, `ROADMAP.md`, `CLAUDE.md` and `privacy.html` (which ships inside the app) point at that account. The fix is a new home: a GitHub organisation or account named for the game, a fresh repository there whose history carries no personal name, the links repointed, and the old public repository deleted. Copies already taken by search engines and archives cannot be recalled.
 
 ## First build, in order
 

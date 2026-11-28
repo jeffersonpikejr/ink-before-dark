@@ -13,7 +13,7 @@ const rec=(p,m,a)=>{calls.push([p,m,a]);};
 const Plugins={
   Haptics:{impact:async a=>rec('Haptics','impact',a),notification:async a=>rec('Haptics','notification',a)},
   NativePurchases:{
-    getPurchases:async a=>{rec('Store','getPurchases',a);if(world.storeFails)throw new Error('StoreKit could not answer');return{purchases:world.owned&&!world.storeLags?[{productIdentifier:'com.jeffersonpike.inkbeforedark.removeads'}]:[]};},
+    getPurchases:async a=>{rec('Store','getPurchases',a);if(world.storeFails)throw new Error('StoreKit could not answer');return{purchases:world.owned&&!world.storeLags?[{productIdentifier:'com.inkbeforedark.game.removeads'}]:[]};},
     getProduct:async a=>{rec('Store','getProduct',a);return{product:{identifier:a.productIdentifier,title:'Remove Ads',priceString:'$3.99',price:3.99}};},
     purchaseProduct:async a=>{rec('Store','purchaseProduct',a);if(world.buyFails)throw new Error('cancelled');world.owned=true;return{transactionId:'1',productIdentifier:a.productIdentifier};},
     restorePurchases:async()=>{rec('Store','restorePurchases');}},
@@ -44,7 +44,7 @@ ok(of('GC','signIn').length===0,'Game Center asked for sign-in at first launch')
 // 2. buying: cancelled, then bought
 world.buyFails=true;ok(await N.Native.buy()===false&&!N.meta().noAds,'a cancelled purchase removed ads');
 world.buyFails=false;ok(await N.Native.buy()===true&&N.meta().noAds===true,'a purchase did not remove ads');ok(made.bNoAds.textContent==='Ads between charts removed'&&made.bRestore.style.display==='none','the title does not show the purchase as owned');
-const bought=of('Store','purchaseProduct').pop()[2];ok(bought.productIdentifier==='com.jeffersonpike.inkbeforedark.removeads'&&bought.productType==='inapp','wrong product asked for');
+const bought=of('Store','purchaseProduct').pop()[2];ok(bought.productIdentifier==='com.inkbeforedark.game.removeads'&&bought.productType==='inapp','wrong product asked for');
 // 3. restore on a fresh install, and one empty answer from the store never takes ownership away
 N.setMeta(N.blank());world.owned=true;ok(await N.Native.restore()===true&&of('Store','restorePurchases').length===1,'restore did not bring the purchase back');
 world.owned=false;await N.Native.storeCheck();ok(N.meta().noAds===true,'an empty answer from the store took the purchase away');
@@ -91,7 +91,7 @@ N.setMeta(N.blank());calls.length=0;const res=N.playBay(false);await tick();cons
 ok(strikes>0&&heavy===strikes,'strikes '+strikes+' but heavy taps '+heavy);ok(note===3,'dawn was felt '+note+' times in three nights');ok(of('GC','submitScore').length===0,'a coast bay was posted to the leaderboard');
 // 6. tonight's bay: posted once, first try only, and only if Game Center is signed in
 N.setMeta(N.blank());calls.length=0;const day=N.playBay(true);await tick();const posts=of('GC','submitScore');
-ok(posts.length===1&&posts[0][2].leaderboardID==='com.jeffersonpike.inkbeforedark.tonight'&&posts[0][2].score===N.Native.score(day),'tonight\'s bay was not posted correctly: '+JSON.stringify(posts.map(p=>p[2])));
+ok(posts.length===1&&posts[0][2].leaderboardID==='com.inkbeforedark.game.tonight'&&posts[0][2].score===N.Native.score(day),'tonight\'s bay was not posted correctly: '+JSON.stringify(posts.map(p=>p[2])));
 ok(of('GC','signIn').every(c=>c[2]&&c[2].silent===true),'posting a score could put the Game Center sign-in sheet up unasked');
 N.playBay(true);await tick();ok(of('GC','submitScore').length===1,'a second try at tonight\'s bay was posted');
 calls.length=0;await N.Native.gcShow();ok(of('GC','signIn')[0][2].silent===false&&of('GC','showLeaderboard').length===1,'the leaderboard link did not sign in and show the board');

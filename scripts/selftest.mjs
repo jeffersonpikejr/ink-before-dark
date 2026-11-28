@@ -1,5 +1,5 @@
 // Puts the in-app self-test into the synced iOS bundle (ios/App/App/public), so a built app tests itself at launch.
-//   node scripts/selftest.mjs        inject          then build and launch with: xcrun simctl launch --console-pty <device> com.jeffersonpike.inkbeforedark
+//   node scripts/selftest.mjs        inject          then build and launch with: xcrun simctl launch --console-pty <device> com.inkbeforedark.game
 //   npx cap copy ios                 take it out again (always do this before a build that is going anywhere)
 import fs from 'node:fs'; import path from 'node:path'; import { withPolicy } from './csp.mjs';
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..'), target = path.join(root, 'ios', 'App', 'App', 'public', 'index.html');

@@ -4,7 +4,7 @@
     {
       "name": "ink-before-dark",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8471", "--directory", "/Users/jeffersonandkatherine/code/ink-before-dark"],
+      "runtimeArgs": ["-m", "http.server", "8471", "--directory", "."],
       "port": 8471
     }
   ]

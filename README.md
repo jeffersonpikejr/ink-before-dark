@@ -62,6 +62,7 @@ Security fixes only, from an audit before submission. `store/SECURITY_AUDIT.md` 
 - **No ad is requested until Google's consent SDK says one may be.** Before, a consent check that failed or was never answered was ignored and the ad was requested anyway. "Ad privacy choices" is now on the supply wheel whenever Google has asked for it, not only after the first ad of a session.
 - **The offline copy cannot be broken from outside.** The service worker kept whatever the network answered, so one error page, or one link with an over-long address, replaced the offline game until the next version. It now keeps six named files and only good answers. `node test/sw.mjs` holds it.
 - **The privacy page** says what declining tracking does and does not do, links Google's own account of what it collects, and says how to delete what is saved.
+- **No personal name in the project's files.** The app, purchase and leaderboard identifiers are now `com.inkbeforedark.game…` (nothing had been registered under the old ones), and the documents say "the owner". The repository's address and its history still carry a name; `store/APP_STORE.md` says what moving them takes.
 
 ### v0.18 — Sideways (2026-11-28)
 Fixes only, from the first time the iOS app was driven by hand in the Simulator.
