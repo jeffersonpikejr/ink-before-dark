@@ -1,6 +1,6 @@
 # App Store build — the handoff
 
-_Last updated 2026-11-28, at v0.18._
+_Last updated 2026-11-28, at v0.18.1._
 
 The game is `index.html`. Everything under `ios/` and `native/` only wraps it. **The iOS app now builds and runs in the iOS Simulator** (Xcode 27.2, iOS 27.2 SDK) on an iPhone 18 Pro and an iPad Pro 11-inch. On 2026-11-28 it was driven by hand there for the first time: taps, drawing, rotation, a test ad from start to payout. It has not been on a real device, signed, or submitted. This file says what was proved, what was not, and what is left.
 
@@ -36,6 +36,13 @@ The game is `index.html`. Everything under `ios/` and `native/` only wraps it. *
 | A rewarded ad closed early said "No ad to show just now." (v0.18) | It says "Watch the whole ad to spin." |
 | On a phone on its side the supply wheel was cut off top and bottom: heading and both buttons half off the screen. Web too. (v0.18) | The wheel sits beside its words; it fits a screen 375 pt high. |
 | On a phone on its side the title and the coast opened scrolled to their middle, heading cut off, and the coast map ran under the Dynamic Island. Web too. (v0.18) | Both open at their top (`justify-content: safe center`), the coast and the wheel keep inside the safe area, and the title is tightened to fit one screen. |
+
+**Changed in v0.18.1 by the security audit (`store/SECURITY_AUDIT.md`), proved in a desktop browser and against stand-in plugins, NOT yet in the Simulator:**
+
+- The page now has a Content-Security-Policy. In Chromium the whole tutorial walk passes under it at four sizes with no violation. **Run the app once in the Simulator before anything else** (the self-test does it: `node scripts/selftest.mjs`, build, `scripts/sim-selftest.sh …`): if the web view came up blank, the policy would be why. The self-test's two added scripts are named in the bundle's policy by `scripts/selftest.mjs`.
+- Remove Ads follows the App Store's answer at every launch (see the changelog). Worth trying with `Products.storekit`: buy, refund the transaction from Xcode's transaction manager, and launch on three different days (or move the Simulator's date): the title link should return.
+- No ad is requested unless Google's consent SDK answers that one may be. With no network the wheel says "No ad to show just now." **This also means: if that SDK answers with an error, there are no ads at all, anywhere.** An AdMob app with no consent message published under Privacy & messaging is likely to answer with one (it could not be tried here). Publish the message (step 4 below) before trying the real ids, and check that the test ids still show an ad in the Simulator.
+- No Swift changed.
 
 **Not proved:**
 
@@ -84,20 +91,21 @@ cd ios/App && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuil
 
 `npm test` runs all of the automated checks: 100 charts, the cards, the native code against stand-ins, the offline audit, and the bench.
 
-## What only Jefferson can do
+## What only the owner can do
 
 1. ~~Point `xcode-select` at Xcode.~~ Done 2026-11-28, and both simulators are now allowed in the Simulator panel.
-2. **Enrol in the Apple Developer Program** (individual, $99 a year) and the **Small Business Program**. Create the app record with bundle id `com.jeffersonpike.inkbeforedark`.
+2. **Enrol in the Apple Developer Program as an organisation, not as an individual**, and in the **Small Business Program**. An individual account shows the account holder's legal name on the App Store as the seller; an organisation account (a registered company with a D-U-N-S number) shows the company's. In EU storefronts Apple also shows a trader's address, phone number and e-mail for an app that earns money, so those should be the company's too. Check Apple's current enrolment pages before choosing. Create the app record with bundle id `com.inkbeforedark.game`.
 3. **In App Store Connect, create two things with exactly these ids** (the code looks for them by name):
 
    | What | Id | Settings |
    |---|---|---|
-   | In-app purchase, non-consumable | `com.jeffersonpike.inkbeforedark.removeads` | Display name "Remove Ads". Description: "No adverts between charts. The supply wheel stays." Price: your call; the plan says $3.99. |
-   | Game Center leaderboard, classic | `com.jeffersonpike.inkbeforedark.tonight` | Name "Tonight's Bay". Integer, high to low. The game shows it scoped to today. Score: 1000 for each night home, plus 10 for each second of tide in hand, less 50 for each strike. |
+   | In-app purchase, non-consumable | `com.inkbeforedark.game.removeads` | Display name "Remove Ads". Description: "No adverts between charts. The supply wheel stays." Price: your call; the plan says $3.99. |
+   | Game Center leaderboard, classic | `com.inkbeforedark.game.tonight` | Name "Tonight's Bay". Integer, high to low. The game shows it scoped to today. Score: 1000 for each night home, plus 10 for each second of tide in hand, less 50 for each strike. |
 
    Attach the leaderboard to the app version, or Game Center is not enabled for it.
-4. **Create an AdMob account**, register the iOS app, create one rewarded and one interstitial unit, and set up a consent message for Europe in AdMob's Privacy & messaging. AdMob wants an `app-ads.txt` at the root of the developer website named in the store listing; for github.io that means a `jeffersonpikejr.github.io` user-site repository holding that one file.
-5. **Confirm the side product is inside his employer's outside-activity policy** before anything is submitted under his name.
+4. **Create an AdMob account**, register the iOS app, create one rewarded and one interstitial unit, and set up a consent message for Europe in AdMob's Privacy & messaging. AdMob wants an `app-ads.txt` at the root of the developer website named in the store listing; for github.io that means a user-site repository (`<account>.github.io`) holding that one file, so the account it lives under should be the game's, not a person's.
+5. **Confirm the side product is inside any employer's outside-activity policy** before anything is submitted.
+6. **Take the owner's name off the project's public address and history.** The files no longer carry it (v0.18.1), but three things outside them still do, and none can be changed from inside the repository: the repository and the live site sit under a GitHub account named after the owner; every commit in the public history is signed with the owner's name and a personal e-mail address; and the Play, issue and privacy links in `README.md`, `ROADMAP.md`, `CLAUDE.md` and `privacy.html` (which ships inside the app) point at that account. The fix is a new home: a GitHub organisation or account named for the game, a fresh repository there whose history carries no personal name, the links repointed, and the old public repository deleted. Copies already taken by search engines and archives cannot be recalled.
 
 ## First build, in order
 
@@ -126,10 +134,11 @@ npm run ios
 ## Before submission
 
 1. Replace the three test ids: `GADApplicationIdentifier` in `ios/App/App/Info.plist`, and `Ads.ids.rewarded` and `Ads.ids.interstitial` in `index.html`. Set `initializeForTesting:false`. Add the rest of Google's current SKAdNetwork list to `Info.plist` (https://developers.google.com/admob/ios/quick-start).
-2. Set the version and build number (Xcode, General).
-3. Screenshots for iPhone and iPad that show the game in use; a fifteen-second preview that is one dusk and one strike.
-4. Archive, upload, TestFlight internal, then a public TestFlight link for outside testers.
-5. Submit. Category: Games › Puzzle. **Not** the Kids category.
+2. Update Capacitor to 8.6.3 or later (`npm install @capacitor/core@latest @capacitor/ios@latest @capacitor/cli@latest`, then `npm run sync`, then build): 8.6.3 hardens the app's local file handler, and the lock is at 8.6.2. See finding L-01 in `store/SECURITY_AUDIT.md`, and its list of what else to settle before submission.
+3. Set the version and build number (Xcode, General).
+4. Screenshots for iPhone and iPad that show the game in use; a fifteen-second preview that is one dusk and one strike.
+5. Archive, upload, TestFlight internal, then a public TestFlight link for outside testers.
+6. Submit. Category: Games › Puzzle. **Not** the Kids category.
 
 **Requirements with dates.** Apps must be built with Xcode 26 and the iOS 26 SDK since 2026-04-28; Apple has said the iOS 27 SDK will be required from April 2027. Xcode 27.2 satisfies both.
 
@@ -140,7 +149,7 @@ npm run ios
 ## Review risks to prepare for
 
 - **"It is a website in a wrapper" (guideline 4.2).** Apple lists no native features that settle this. The case rests on: fully offline and bundled, Pencil input, haptics, Game Center, an in-app purchase, a save kept natively, no browser chrome, no links out except the privacy page's contact link.
-- **Privacy labels.** With the Google Mobile Ads SDK, declare: Device ID, Advertising Data, Coarse Location, Performance Data, Crash Data, Product Interaction (https://developers.google.com/admob/ios/privacy/data-disclosure). Game Center and purchases are Apple's own.
+- **Privacy labels.** With the Google Mobile Ads SDK, declare: Device ID, Advertising Data, Coarse Location, Product Interaction, Performance Data, Crash Data and Other Diagnostic Data (https://developers.google.com/admob/ios/privacy/data-disclosure, and the privacy manifest inside the SDK itself, which lists the last one). The table to enter, with what is linked and what is tracking, is in `store/SECURITY_AUDIT.md`. Game Center and purchases are Apple's own.
 - **Privacy manifest.** The app's own code uses no "required reason" API (the save is a plain file, not UserDefaults), so the app has no manifest of its own. The AdMob plugin and Google's SDK ship theirs. If a later plugin adds UserDefaults, the app needs a `PrivacyInfo.xcprivacy` with reason CA92.1.
 - **Ads rules.** Interstitials must be clearly ads with a visible close (2.5.18). Nothing may be withheld from a player who declines tracking (5.1.2); the game never checks the answer. Remove Ads must be an Apple in-app purchase, and it is. Show the store's own price string, never a typed one; the code does.
 - **Restore.** A restore mechanism is required for a non-consumable (3.1.1). It is on the title screen.
@@ -158,6 +167,8 @@ npm run ios
 | `ios/App/App/App.entitlements` | Game Center |
 | `ios/App/App/Products.storekit` | A local test product for the Simulator |
 | `scripts/build.mjs` | Copies the game into `www/` for Capacitor |
-| `test/native.mjs`, `test/offline.mjs` | Checks that run without Xcode |
+| `test/native.mjs`, `test/offline.mjs`, `test/sw.mjs` | Checks that run without Xcode |
+| `scripts/csp.mjs` | The Content-Security-Policy; `npm run build` writes the script's hash into `index.html` |
+| `store/SECURITY_AUDIT.md` | The security audit of 2026-11-28: findings, evidence, what was fixed and what is accepted |
 | `scripts/selftest.mjs`, `scripts/sim-selftest.sh`, `test/selftest.js` | The app testing itself in the Simulator, with screenshots, when nothing can tap it |
 | `ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` | The package versions Xcode resolved. Committed, so every build uses the same ones. |

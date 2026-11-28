@@ -15,7 +15,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.jeffersonpike.inkbeforedark.removeads",
+      "productID" : "com.inkbeforedark.game.removeads",
       "referenceName" : "Remove Ads",
       "type" : "NonConsumable"
     }

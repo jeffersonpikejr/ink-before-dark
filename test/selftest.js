@@ -25,9 +25,9 @@ async function run(){
   await tryCall('vault.badkey',()=>P('Vault').get({key:'../etc'}));
   await tryCall('vault.saveCopy',()=>P('Vault').get({key:'ibd_save'}).then(r=>({has:!!(r&&r.value),bytes:r&&r.value?r.value.length:0})));
   const t0=Date.now();await tryCall('gamecenter.signIn(silent)',()=>P('GameCenter').signIn({silent:true}));say('gamecenter.answeredIn',(Date.now()-t0)+' ms');
-  await tryCall('gamecenter.submitScore',()=>P('GameCenter').submitScore({leaderboardID:'com.jeffersonpike.inkbeforedark.tonight',score:1}));
+  await tryCall('gamecenter.submitScore',()=>P('GameCenter').submitScore({leaderboardID:'com.inkbeforedark.game.tonight',score:1}));
   await tryCall('store.getPurchases',()=>P('NativePurchases').getPurchases({productType:'inapp',onlyCurrentEntitlements:true}).then(r=>({count:(r.purchases||[]).length})));
-  await tryCall('store.getProduct',()=>P('NativePurchases').getProduct({productIdentifier:'com.jeffersonpike.inkbeforedark.removeads',productType:'inapp'}).then(r=>({title:r.product&&r.product.title,price:r.product&&r.product.priceString})));
+  await tryCall('store.getProduct',()=>P('NativePurchases').getProduct({productIdentifier:'com.inkbeforedark.game.removeads',productType:'inapp'}).then(r=>({title:r.product&&r.product.title,price:r.product&&r.product.priceString})));
   await tryCall('admob.requestConsentInfo',()=>P('AdMob').requestConsentInfo());
   await tryCall('admob.initialize',()=>P('AdMob').initialize({initializeForTesting:true}));
   await tryCall('admob.prepareRewarded(test unit)',()=>P('AdMob').prepareRewardVideoAd({adId:IBD.Ads.ids.rewarded}));

@@ -57,9 +57,9 @@ Every coast is ten charts and follows the same shape, so a player always knows w
 - ✅ **Coast 2 — The River Mouths** (2026-11-22). The current.
 - ✅ **Coast 3 — The River** (2026-11-23, reworked 2026-11-25). Winding channel, islets and forks, spurs; nights escalate to a contrary current and then barges at anchor.
 
-## The deck (set by Jefferson 2026-11-25): one pen gesture per feature
+## The deck (set by the owner 2026-11-25): one pen gesture per feature
 
-Jefferson's play notes: ice read as a reskinned island, fog hid things no skill could find, and ships and floes were the same idea twice. The rule that came out of it: **every feature must ask for its own gesture, and every feature must be beatable by skill alone.** New coasts after the tenth come from new combinations of cards in this deck on new terrain, not from a new feature each time.
+The owner's play notes: ice read as a reskinned island, fog hid things no skill could find, and ships and floes were the same idea twice. The rule that came out of it: **every feature must ask for its own gesture, and every feature must be beatable by skill alone.** New coasts after the tenth come from new combinations of cards in this deck on new terrain, not from a new feature each time.
 
 | Card | What the pen does | What makes it its own | Stacks with |
 |---|---|---|---|
@@ -124,7 +124,7 @@ All seven are playable and every chart passes `node test/charts.mjs`. They are f
 | 5 | Test price screens for Remove Ads and a supply pack that record taps and charge nothing; interstitials at the agreed cadence. | Signals only. |
 | 6 | Read results. | Go needs 10+ minutes a day and 5% of active testers tapping an offer. |
 
-**The deliberate exception, v0.16 (2026-11-27): the tutorial cards.** Built during the freeze at Jefferson's direction, as the stage-2 drop-off fix done ahead of the logs: a stranger has to be able to draw a decent first chart or the 48-hour number measures confusion, not the game. It adds no mechanic, coast or rule. What it adds:
+**The deliberate exception, v0.16 (2026-11-27): the tutorial cards.** Built during the freeze at the owner's direction, as the stage-2 drop-off fix done ahead of the logs: a stranger has to be able to draw a decent first chart or the 48-hour number measures confusion, not the game. It adds no mechanic, coast or rule. What it adds:
 
 - **Cards.** One small animated chart and one sentence each, drawn in the game's own hand. Two before the first dusk (Dusk, Draw), one at the first cast-off (Night), one at the first strike (What you leave off, she finds), two at the second dusk (Three nights, one chart; One bottle a night). After that, one card the first time each new thing is met: the current, the river, barges, the drying shore, cloud, bars, ice, false lights, shipping lanes, six lamps, supplies, lamps, marks, the log, the tide.
 - **A guided first night.** For the first night only, her course as the chart stands is pencilled in up to the first thing she would strike, the stroke to make is shown being made, and the light waits for the first stroke. The second night it is gone.
@@ -156,11 +156,11 @@ A new feature now needs a card: `test/cards.mjs` fails if any shipped chart asks
 4. Store work: icon, screenshots that are finished charts, a fifteen-second preview that is one dusk and one strike, privacy labels, the tracking prompt ad networks require.
 5. TestFlight with ten outside testers.
 
-Needs from Jefferson before this starts: an Apple Developer account, an ad network account, and a check that a paid side product sits inside his employer's outside-activity policy.
+Needs from the owner before this starts: an Apple Developer account, an ad network account, and a check that a paid side product sits inside any employer's outside-activity policy.
 
 ## Skipped for now
 
-Note: v0.15 was built during the feature freeze at Jefferson's direction, from his own play notes. The freeze otherwise stands.
+Note: v0.15 was built during the feature freeze at the owner's direction, from the owner's own play notes. The freeze otherwise stands.
 
 
-The chart drawer (finished charts kept as images), at Jefferson's call.
+The chart drawer (finished charts kept as images), at the owner's call.

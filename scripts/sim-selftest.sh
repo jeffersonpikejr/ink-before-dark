@@ -3,7 +3,7 @@
 #   node scripts/selftest.mjs && <build> && scripts/sim-selftest.sh "iPhone 18 Pro" /path/to/out /path/to/App.app
 # Needs no tapping and no Simulator window. Leaves console.log and one PNG per scene in the out folder.
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
-DEV="$1"; OUT="$2"; APP="$3"; BID=com.jeffersonpike.inkbeforedark
+DEV="$1"; OUT="$2"; APP="$3"; BID=com.inkbeforedark.game
 nap() { python3 -c "import time;time.sleep($1)"; }
 mkdir -p "$OUT"; : > "$OUT/console.log"
 xcrun simctl boot "$DEV" 2>/dev/null; xcrun simctl bootstatus "$DEV" -b >/dev/null 2>&1

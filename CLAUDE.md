@@ -2,13 +2,16 @@
 
 One verb: draw. Read `README.md` for the six rules the pilot sails by and `ROADMAP.md` for scope before changing anything.
 
-## Direction (set by Jefferson 2026-11-22)
+## No personal names (the owner, 2026-11-28)
+The owner's name must not be attached to this game anywhere. Never write it, a partner's or family member's name, a personal e-mail address, a machine account name or a home-folder path into any file, identifier, commit, pull request, store listing or page. In these documents the person who decides is "the owner". Identifiers start `com.inkbeforedark.game`. Commit as `Ink Before Dark <dev@inkbeforedark.invalid>` (`git -c user.name="Ink Before Dark" -c user.email="dev@inkbeforedark.invalid" commit …`), never with the machine's own git identity. What is still to be done outside the files (the repository's address and its history, the App Store seller name) is listed in `store/APP_STORE.md`.
+
+## Direction (set by the owner 2026-11-22)
 The target is an Apple App Store game with ads, and play that gets more interesting the longer you play. `ROADMAP.md` is the plan. The earlier "anything added deletes something" rule and closed cut list are retired; what replaces them are the three tests at the top of the roadmap (drawable, visible, benched).
 
 ## Feature freeze (2026-11-25)
-Features are frozen at v0.14 until the playtest gate in `ROADMAP.md` passes (4 of 10 outside testers back within 48 hours). Bug fixes and fixes for drop-off points the play logs show are allowed; new mechanics, coasts and store features are not, unless Jefferson says otherwise. (He did on 2026-11-25 for v0.15: cloud, ice, lanes and the log, from his own play notes. That was one exception, not the end of the freeze.)
+Features are frozen at v0.14 until the playtest gate in `ROADMAP.md` passes (4 of 10 outside testers back within 48 hours). Bug fixes and fixes for drop-off points the play logs show are allowed; new mechanics, coasts and store features are not, unless the owner says otherwise. (The owner did on 2026-11-25 for v0.15: cloud, ice, lanes and the log, from the owner's own play notes. That was one exception, not the end of the freeze.)
 
-## Feature design rule (Jefferson, 2026-11-25)
+## Feature design rule (the owner, 2026-11-25)
 Every feature asks for its own pen gesture and must be beatable by skill alone; nothing may hide information the player has no way to get. New coasts come from new combinations of the deck in `ROADMAP.md` on new terrain. Weather and traffic are generated from their own random stream (`R2` in `tryBay`) so adding one never moves a rock.
 
 ## Tutorial cards (v0.16)
@@ -25,12 +28,21 @@ Public repo `jeffersonpikejr/ink-before-dark`, GitHub Pages from `main` root: ht
 ## App Store wrapper
 `index.html` at the repo root is the game and what GitHub Pages serves. `npm run build` copies it to `www/` (git-ignored); `npm run ios` syncs it into `ios/` and opens Xcode. Read `store/APP_STORE.md` first: it is the true handoff and says what has never been compiled. The game-side native code is `Native` and `Ads` in `index.html`; this project's own Swift is the local package `native/ibd-native/` (one `@objc` plugin class per file, or `cap sync` misses it). Every native call must be safe to fail: the game plays without any plugin. `node test/native.mjs` runs that code against stand-in plugins and must pass. To build from the command line: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild … -packageAuthorizationProvider netrc` (without `netrc` it raises a keychain prompt on the Mac's screen and hangs; never approve that prompt). When nothing can tap the Simulator, the app can test itself: `node scripts/selftest.mjs`, build, then `scripts/sim-selftest.sh "<device>" <new out folder> <App.app>`; always run `npx cap copy ios` afterwards so the self-test is not left in the bundle. An ad plugin's call answering is not the ad closing (a rewarded ad answers when the reward is earned, an interstitial the moment it goes up): `Ads.rewarded` and `Ads.between` wait for the dismissed event through `Ads.closed`, and `test/native.mjs` holds both open to prove it. Since 2026-11-28 `xcode-select` points at Xcode, so the live Simulator panel can tap, draw and rotate; check a phone on its side as well as upright. Ad unit ids in the repo are Google's public test ids; real ids go in only at submission. When `sw.js` exists, bump its `CACHE` string with every version.
 
+## Security (v0.18.1; the audit is `store/SECURITY_AUDIT.md`)
+- **The save is not trusted.** `cleanSave` in `index.html` copies only known fields, each forced to its type and range. A new save field must be added there and to the honest save in `test/native.mjs`, or it is dropped at the next launch. Never `Object.assign` a parsed save.
+- **No markup from data.** Anything that came from the save, the address or a plugin goes to the page with `textContent` or as nodes, never through `innerHTML`.
+- **Content-Security-Policy.** `index.html` carries a `<meta>` policy naming its one script by hash. `npm run build` (and so `npm test`) rewrites the hash; after any edit to the script, run it before loading the page or committing, because a stale hash is a blank game. Keep one inline `<script>`, no `on…=` attributes, nothing from another host. `test/offline.mjs` fails otherwise.
+- **Remove Ads follows the App Store** (`Native.owns`): the saved flag is a cache of the store's answer, not the entitlement.
+- **No ad without the consent SDK's yes**: `Ads.init()` answers false unless `canRequestAds` is true, and nothing is requested then.
+- **`sw.js` keeps six named files** and only good answers. A file the game needs offline goes in `SHELL`. `node test/sw.mjs` holds the rules.
+- Supplies, lamps, the log and the leaderboard score live on the device and can be edited by their owner. That is accepted; nothing sold may depend on them without a server.
+
 ## Testing
-- `npm test` runs everything below plus the card, native and offline checks, and rebuilds `www/` first.
+- `npm test` runs everything below plus the card, native, offline and service-worker checks, and rebuilds `www/` first (which also brings the Content-Security-Policy hash up to date).
 - `node test/charts.mjs` must report 0 failing charts after any change to the generator, pilot or `CFG`; if it does not, re-pick that coast's seeds.
 - `node test/bench.mjs` (400 bays, ~40 s) after any change to the pilot, the generator or `CFG`. It prints FAIL when the middle bot is outside 40–70%; at v0.5 it read 71%. Do not edit the thresholds to turn it green.
 - When the Browser pane is hidden, animation frames do not fire. Use `IBD.pause(); IBD.still(); IBD.start(seed)` and drive time with `IBD.step(seconds)`; draw through the real handlers with `IBD.pen([[x,y],…])` or the drag tool. A screenshot can lag one paint behind a script: wait two seconds first.
 - Save hygiene: tests write `ibd_save` in that browser's localStorage. Remove it when done so the title does not show a test result as tonight's.
 
 ## Commits
-Author `Jefferson Pike`. One coherent version per commit on `main`; the README changelog and the `VERSION` const move together.
+Author `Ink Before Dark <dev@inkbeforedark.invalid>` (see "No personal names" above). One coherent version per commit on `main`; the README changelog and the `VERSION` const move together.
