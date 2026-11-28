@@ -6,7 +6,7 @@ A single-file browser game with one verb: **draw**. You get twenty seconds of fa
 
 Your chart doesn't have to be true. It has to bring her home.
 
-**Status:** v0.18 (2026-11-28): tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
+**Status:** v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
 
 **▶ Play in your browser: https://jeffersonpikejr.github.io/ink-before-dark/** — on an iPad or iPhone, Share → Add to Home Screen runs it full-screen.
 
@@ -53,6 +53,15 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.18.1 — Battened down (2026-11-28)
+Security fixes only, from an audit before submission. `store/SECURITY_AUDIT.md` has every finding, its evidence and its state. Nothing about play changes.
+- **The save is no longer trusted.** A save (the browser's, or the app's own copy) is read field by field, each forced to its type and range, and anything else is dropped. Before, an edited save could put markup on the title screen that ran as script (inside the app, with every native plugin in reach), or stop the game from starting at all.
+- **A Content-Security-Policy.** The page runs its one script and nothing else: no inline handlers, nothing from another host. `npm run build` keeps the script's hash current and `npm test` fails if it is stale.
+- **Remove Ads follows the App Store.** The saved flag used to be switched on and never off, so an edited save or a refunded purchase kept ads off for good. Now the store's answer decides: one empty answer changes nothing, three separate days of "not owned" end it, and a verified purchase counts at once.
+- **No ad is requested until Google's consent SDK says one may be.** Before, a consent check that failed or was never answered was ignored and the ad was requested anyway. "Ad privacy choices" is now on the supply wheel whenever Google has asked for it, not only after the first ad of a session.
+- **The offline copy cannot be broken from outside.** The service worker kept whatever the network answered, so one error page, or one link with an over-long address, replaced the offline game until the next version. It now keeps six named files and only good answers. `node test/sw.mjs` holds it.
+- **The privacy page** says what declining tracking does and does not do, links Google's own account of what it collects, and says how to delete what is saved.
 
 ### v0.18 — Sideways (2026-11-28)
 Fixes only, from the first time the iOS app was driven by hand in the Simulator.

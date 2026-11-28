@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-XZGsHzui988CNkJrYSFN162xH+yImIE/4i70aT0GFpA='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -137,7 +138,7 @@ button.pri{border-width:2px}
   <p class="log" id="logline"></p>
   <p class="links"><a id="bCards" href="#">Tutorial cards: on</a><a id="bReplay" href="#">Replay the tutorial</a><a id="bLog" href="#">Send play log</a></p>
   <p class="links" id="storeRow"><a id="bBoard" href="#">Tonight&rsquo;s leaderboard</a><a id="bNoAds" href="#">Remove ads between charts</a><a id="bRestore" href="#">Restore purchases</a></p>
-  <p class="fine" id="fine">draw with a finger or the mouse &middot; M mutes &middot; prototype v0.18</p>
+  <p class="fine" id="fine">draw with a finger or the mouse &middot; M mutes &middot; prototype v0.18.1</p>
 </div>
 <div id="coast"><h2 id="cTitle">The Strait</h2><p id="cBlurb"></p><div id="bays"></div><div class="row"><button id="bBack">Back</button><button id="bPrev"></button><button id="bOther"></button><button id="bSpin">Spin for supplies</button><button id="bWipe">Reset coast</button></div><p id="invLine" style="margin-top:10px"></p></div>
 <div id="wheel"><div id="wWrap"><div id="wPtr"></div><div id="wDisc"></div></div><div id="wSide"><h2>Supplies</h2><p id="wMsg"></p><div class="row"><button class="pri" id="wGo">Watch an ad to spin</button><button id="wClose">Close</button></div><p class="fine2" id="wFine">Ads are a placeholder in this web build. Real rewarded ads arrive with the App Store version. <a href="privacy.html" style="color:inherit">Privacy</a></p><p class="fine2" id="wOpt" style="display:none"><a id="bAdOpt" href="#" style="color:inherit">Ad privacy choices</a></p></div></div>
@@ -151,7 +152,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18';
+const VERSION='0.18.1';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -596,15 +597,37 @@ function sendLog(){const sm=playSummary(),txt='INK BEFORE DARK play log\n'+Objec
   const done=m=>{$('bLog').textContent=m;};
   if(navigator.share){navigator.share({title:'Ink Before Dark play log',text:txt}).then(()=>done('Sent. Thank you.'),()=>{try{navigator.clipboard.writeText(txt).then(()=>done('Copied. Paste it to whoever sent you the game.'));}catch(e){}});}
   else{try{navigator.clipboard.writeText(txt).then(()=>done('Copied. Paste it to whoever sent you the game.'),()=>done('Could not copy.'));}catch(e){done('Could not copy.');}}}
+// The save is data from outside the game: the web view's storage, or the copy the app keeps in a file. None of it is trusted.
+// cleanSave copies only the fields the game knows, each forced to its type and range, and drops the rest, so a damaged or
+// doctored save can neither put markup on the page nor stop the game from starting. A new save field must be added here.
+const sNum=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):d,sObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},DAY_RE=/^\d{4}-\d{2}-\d{2}$/;
+function cleanSave(m){
+  const o={schema:SCHEMA,muted:m.muted===true,bays:sNum(m.bays,0,1e9,0),nightsHome:sNum(m.nightsHome,0,1e9,0),nights:sNum(m.nights,0,1e9,0),daily:{}};
+  const d=sObj(m.daily);let n=0;for(const k of Object.keys(d)){const v=d[k];if(n<4000&&DAY_RE.test(k)&&v&&typeof v==='object'){o.daily[k]={home:sNum(v.home,0,3,0),strikes:sNum(v.strikes,0,999,0)};n++;}}
+  for(let i=0;i<COASTS.length;i++){const b=sObj(m[SKEY(i)]).bays;
+    o[SKEY(i)]={bays:(Array.isArray(b)?b.slice(0,COAST_N):[]).map(r=>r&&typeof r==='object'?{lamps:sNum(r.lamps,0,3,0),dry:r.dry===true,tries:sNum(r.tries,0,1e6,0),spare:r.spare===true,first:r.first===true}:null)};}
+  const inv=sObj(m.inv);o.inv={ink:sNum(inv.ink,0,999,0),light:sNum(inv.light,0,999,0),tide:sNum(inv.tide,0,999,0)};
+  const c=sObj(m.cards),sn=sObj(c.seen);o.cards={off:c.off===true,seen:{}};for(const k of Object.keys(sn))if(/^[a-z][a-z0-9]{0,15}$/.test(k)&&sn[k])o.cards.seen[k]=1;
+  o.sessions=sNum(m.sessions,0,1e9,0);
+  if(Array.isArray(m.log)){o.log=[];for(const e of m.log.slice(-800))if(Array.isArray(e)&&typeof e[1]==='string'&&/^[A-Z]$/.test(e[1]))o.log.push([sNum(e[0],0,1e11,0),e[1],sNum(e[2],-1e9,1e9,0),sNum(e[3],-1e9,1e9,0)]);}
+  o.stamp=sNum(m.stamp,0,9e15,0);
+  if(m.layDays!=null)o.layDays=sNum(m.layDays,0,2,0);
+  if(m.lay&&typeof m.lay==='object'){o.lay={};for(const k of Object.keys(sObj(m.lay)))if(DAY_RE.test(k)&&m.lay[k])o.lay[k]=1;}
+  if(m.bestRun!=null)o.bestRun=sNum(m.bestRun,0,1e5,0);
+  // a count that cannot be read is taken as spent: the day's five ads, the three days of doubt over a purchase
+  if(m.adDay&&typeof m.adDay==='object')o.adDay={k:DAY_RE.test(m.adDay.k)?m.adDay.k:'',n:sNum(m.adDay.n,0,5,5)};
+  if(m.noAdsMiss&&typeof m.noAdsMiss==='object')o.noAdsMiss={k:DAY_RE.test(m.noAdsMiss.k)?m.noAdsMiss.k:'',n:sNum(m.noAdsMiss.n,0,3,3)};
+  for(const k of['noAds','gc','askedATT','adOpt'])if(typeof m[k]==='boolean')o[k]=m[k];
+  return o;}
 async function loadMeta(){let raw=await Store.get(SAVE_KEY);
   // in the App Store build, the copy kept outside the web view wins if the web view's own save is gone or older
-  const kept=await Native.vaultGet();if(kept){let a=null,b=null;try{a=raw?JSON.parse(raw):null;}catch(e){}try{b=JSON.parse(kept);}catch(e){}if(b&&b.schema===SCHEMA&&(!a||(b.stamp||0)>(a.stamp||0)))raw=kept;}
-  if(!raw)return;try{const m=JSON.parse(raw);if(m&&m.schema===SCHEMA){META=Object.assign(META,m);META.daily=m.daily||{};META.coast=(m.coast&&Array.isArray(m.coast.bays))?m.coast:{bays:[]};META.coast2=(m.coast2&&Array.isArray(m.coast2.bays))?m.coast2:{bays:[]};META.coast3=(m.coast3&&Array.isArray(m.coast3.bays))?m.coast3:{bays:[]};META.inv=Object.assign({ink:0,light:0,tide:0},m.inv||{});
-    META.cards={off:!!(m.cards&&m.cards.off),seen:Object.assign({},m.cards&&m.cards.seen)};
-    if(!m.cards&&((m.nights||0)>0||(m.bays||0)>0)){const sn=META.cards.seen,FEAT=[null,'current','river','drying','cloud','bars','ice','decoy','lanes','six'];
+  const kept=await Native.vaultGet();if(kept){let a=null,b=null;try{a=raw?JSON.parse(raw):null;}catch(e){}try{b=JSON.parse(kept);}catch(e){}if(b&&typeof b==='object'&&b.schema===SCHEMA&&(!a||typeof a!=='object'||sNum(b.stamp,0,9e15,0)>sNum(a.stamp,0,9e15,0)))raw=kept;}
+  if(!raw)return;try{const m=JSON.parse(raw);if(m&&typeof m==='object'&&!Array.isArray(m)&&m.schema===SCHEMA){META=cleanSave(m);
+    // a save from before v0.16 has no cards: credit its player with what they have already met
+    if(!(m.cards&&typeof m.cards==='object')&&(META.nights>0||META.bays>0)){const sn=META.cards.seen,FEAT=[null,'current','river','drying','cloud','bars','ice','decoy','lanes','six'];
       for(const id of['dusk','draw','ink','night','wreck','tide','again','guided'])sn[id]=1;
-      FEAT.forEach((f,i)=>{const st=m[i?'coast'+(i+1):'coast'];if(st&&Array.isArray(st.bays)&&st.bays.length){sn.lamps=1;sn.marks=1;if(f)sn[f]=1;if(f==='river')sn.barges=1;}});
-      if(m.daily&&Object.keys(m.daily).length)sn.log=1;if(m.inv&&(m.inv.ink||m.inv.light||m.inv.tide))sn.supplies=1;}
+      FEAT.forEach((f,i)=>{if(META[SKEY(i)].bays.length){sn.lamps=1;sn.marks=1;if(f)sn[f]=1;if(f==='river')sn.barges=1;}});
+      if(Object.keys(META.daily).length)sn.log=1;if(META.inv.ink||META.inv.light||META.inv.tide)sn.supplies=1;}
   }}catch(e){}}
 function saveMeta(){META.stamp=Date.now();const j=JSON.stringify(META);Store.set(SAVE_KEY,j);Native.vaultSoon(j);}
 
@@ -643,10 +666,13 @@ function keepLog(){const run=logRun();META.bestRun=Math.max(META.bestRun||0,run)
   if(LOG_MARKS.includes(run)){for(const q of['ink','light','tide'])META.inv[q]++;msg+='. '+run+' nights: one of each supply besides';}
   plog('D',run);saveMeta();return msg+'.';}
 function showLog(){const e=$('logline');if(!e)return;layUp();const run=logRun(),best=Math.max(META.bestRun||0,run),done=!!META.daily[dayBack(0)];
-  if(!best&&!done){e.innerHTML='Draw tonight’s bay to open the log.';return;}
+  if(!best&&!done){e.textContent='Draw tonight’s bay to open the log.';return;}
   let strip='';for(let i=6;i>=0;i--){const k=dayBack(i);strip+=META.daily[k]?'●':(META.lay&&META.lay[k])?'◐':i===0?'◌':'○';}
   const lay=META.layDays||0;
-  e.innerHTML='<b>'+strip+'</b> &nbsp; '+(run?run+(run===1?' night':' nights')+' running':'The log starts again tonight')+(best>run?' · best '+best:'')+(lay?' · '+lay+(lay===1?' lay day':' lay days')+' in hand':'')+(done?'':' · tonight’s bay is waiting');}
+  // built as nodes, not parsed as markup: these figures come from the save
+  const b=document.createElement('b'),t=document.createElement('span');b.textContent=strip;
+  t.textContent=' \u00a0 '+(run?run+(run===1?' night':' nights')+' running':'The log starts again tonight')+(best>run?' · best '+best:'')+(lay?' · '+lay+(lay===1?' lay day':' lay days')+' in hand':'')+(done?'':' · tonight’s bay is waiting');
+  e.textContent='';e.appendChild(b);e.appendChild(t);}
 // Coast 1: ten seeds chosen by the bench so that on every bay a blank chart loses and a perfect chart brings her home all three nights.
 // Each coast: ten seeds chosen by the bench so that on every bay a blank chart loses and a perfect chart brings her home all three nights.
 const COASTS=[{name:'The Strait',seeds:[874466113,654379450,74939381,3846542944,2299479309,3696375929,1445608987,971365964,1029730873,809644210],blurb:'Ten bays, each harder than the last.'},
@@ -739,37 +765,53 @@ const Native={
   async gcSubmit(points){const g=this.P('GameCenter');if(!g||!(await this.gcSignIn(true)))return false;try{const r=await g.submitScore({leaderboardID:BOARD_DAILY,score:points});return!!(r&&r.submitted);}catch(e){return false;}},
   async gcShow(){const g=this.P('GameCenter');if(!g||!(await this.gcSignIn(false)))return false;try{const r=await g.showLeaderboard({leaderboardID:BOARD_DAILY});return!!(r&&r.shown);}catch(e){return false;}},
   // the one purchase: no adverts between charts. The supply wheel stays, because watching it is the player's own choice.
-  // Ownership is only ever switched on from the App Store's answer, never off, so a slow or offline store cannot take it away.
+  // Ownership follows the App Store, not the save. The saved flag only carries the store's answer from one launch to the next:
+  // the store switches it on, and it goes off again once the store has answered "not owned" on three separate days (a refund,
+  // or a save that was edited). One empty answer never takes it away, and neither does a store that cannot be reached.
   price:'',
+  owns(yes){if(yes){if(!META.noAds||META.noAdsMiss){META.noAds=true;delete META.noAdsMiss;saveMeta();}return;}
+    if(!META.noAds)return;const day=dayKey(),s=META.noAdsMiss||{k:'',n:0};if(s.k===day)return;
+    s.k=day;s.n++;if(s.n>=3){META.noAds=false;delete META.noAdsMiss;}else META.noAdsMiss=s;saveMeta();},
   async storeCheck(){const st=this.P('NativePurchases');if(!st)return;
-    try{const r=await st.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});if(((r&&r.purchases)||[]).some(t=>t.productIdentifier===PRODUCT_NOADS&&!t.revocationDate)&&!META.noAds){META.noAds=true;saveMeta();}}catch(e){}
+    try{const r=await st.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});if(r&&Array.isArray(r.purchases))this.owns(r.purchases.some(t=>t&&t.productIdentifier===PRODUCT_NOADS&&!t.revocationDate));}catch(e){}
     if(!this.price){try{const r=await st.getProduct({productIdentifier:PRODUCT_NOADS,productType:'inapp'});if(r&&r.product)this.price=r.product.priceString||'';}catch(e){}}
     nativeLine();},
-  async buy(){const st=this.P('NativePurchases');if(!st)return false;try{await st.purchaseProduct({productIdentifier:PRODUCT_NOADS,productType:'inapp',quantity:1});}catch(e){return false;}await this.storeCheck();return!!META.noAds;},
+  // the plugin answers a purchase only when the App Store has verified it, so that answer counts at once, even if the store's list has not caught up
+  async buy(){const st=this.P('NativePurchases');if(!st)return false;try{const r=await st.purchaseProduct({productIdentifier:PRODUCT_NOADS,productType:'inapp',quantity:1});if(r&&r.productIdentifier===PRODUCT_NOADS&&!r.revocationDate)this.owns(true);}catch(e){return false;}await this.storeCheck();return!!META.noAds;},
   async restore(){const st=this.P('NativePurchases');if(!st)return false;try{await st.restorePurchases();}catch(e){}await this.storeCheck();return!!META.noAds;},
   boot(){nativeLine();if(!this.on)return;document.body.classList.add('native');try{const sb=this.P('SystemBars');if(sb)this.quiet(sb.hide({animation:'NONE'}));}catch(e){} // a game has the whole screen
     this.storeCheck();if(META.gc)this.gcSignIn(true);}
 };
 const noAdsLabel=()=>'Remove ads between charts'+(Native.price?' · '+Native.price:'');
-function nativeLine(){const row=$('storeRow');if(!row)return;row.style.display=Native.on?'flex':'none';const o=$('wOpt');if(o)o.style.display=Native.on&&Ads.privacyOpt?'block':'none';if(!Native.on)return;
+function nativeLine(){const row=$('storeRow');if(!row)return;row.style.display=Native.on?'flex':'none';const o=$('wOpt');if(o)o.style.display=Native.on&&(Ads.privacyOpt||META.adOpt)?'block':'none';if(!Native.on)return;
   $('bNoAds').textContent=META.noAds?'Ads between charts removed':noAdsLabel();$('bRestore').style.display=META.noAds?'none':'';}
 $('bNoAds').onclick=e=>{e.preventDefault();if(META.noAds)return;audio();$('bNoAds').textContent='Asking the App Store…';Native.buy().then(ok=>{nativeLine();if(!ok)$('bNoAds').textContent='Not bought · '+noAdsLabel();});};
 $('bRestore').onclick=e=>{e.preventDefault();$('bRestore').textContent='Checking…';Native.restore().then(ok=>{nativeLine();$('bRestore').textContent=ok?'Restored':'Nothing to restore';});};
 $('bBoard').onclick=e=>{e.preventDefault();audio();Native.gcShow().then(ok=>{$('bBoard').textContent=ok?'Tonight’s leaderboard':'Game Center is not signed in';});};
-$('bAdOpt').onclick=e=>{e.preventDefault();const p=Ads.plugin;if(p)try{Native.quiet(p.showPrivacyOptionsForm());}catch(_){}};
+// "Ad privacy choices": Google's own form for changing a consent answer. Its SDK has to be asked once in a session before the form can load.
+$('bAdOpt').onclick=e=>{e.preventDefault();if(!Ads.plugin)return;(async()=>{try{if(!Ads.asked)await Ads.consent(false);await Ads.plugin.showPrivacyOptionsForm();await Ads.consent(false);}catch(_){}})();};
 // Ads. One interface for the whole game. On the web it is a five-second placeholder and no interstitials;
 // inside the App Store build (Capacitor + @capacitor-community/admob) the same calls show real ads.
 // The unit ids below are Google's public TEST ids. Real ids go in before submission, never before.
 const Ads={
   get native(){return Native.on;},privacyOpt:false,
   ids:{rewarded:'ca-app-pub-3940256099942544/1712485313',interstitial:'ca-app-pub-3940256099942544/4411468910'},
-  ready:false,chartsSince:0,
+  ready:false,mayAsk:false,asked:false,chartsSince:0,
   get plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob;},
   get off(){return!!META.noAds;},
-  // Before the first ad request: Google's consent form where the law asks for one (EEA, UK, Switzerland). Nothing in the game depends on the answer.
-  async init(){if(!this.native||!this.plugin||this.ready)return;
-    try{const ci=await this.plugin.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await this.plugin.showConsentForm();this.privacyOpt=!!(ci&&ci.privacyOptionsRequirementStatus==='REQUIRED');nativeLine();}catch(e){}
-    try{await this.plugin.initialize({initializeForTesting:true});this.ready=true;}catch(e){}},
+  // Before any ad request: Google's consent SDK is asked, and its form shown where the law asks for one (EEA, UK, Switzerland).
+  // An ad is requested only once that SDK says it may be (canRequestAds). If it cannot be reached, or its form fails, there is
+  // no ad this time and it is asked again at the next one. Nothing in the game depends on the answer the player gives.
+  async consent(form,ms){let ci=await this.within(this.plugin.requestConsentInfo(),ms||9000);this.asked=true;
+    if(form&&ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED'){const after=await this.plugin.showConsentForm();if(after)ci=Object.assign({},ci,after);}
+    this.mayAsk=!!(ci&&ci.canRequestAds);this.privacyOpt=!!(ci&&ci.privacyOptionsRequirementStatus==='REQUIRED');
+    if(!!META.adOpt!==this.privacyOpt){META.adOpt=this.privacyOpt;saveMeta();}nativeLine();return this.mayAsk;},
+  // true when an ad may be requested now
+  async init(ms){if(!this.native||!this.plugin)return false;
+    if(!this.mayAsk){try{await this.consent(true,ms);}catch(e){this.mayAsk=false;}}
+    if(!this.mayAsk)return false;
+    if(!this.ready){try{await this.plugin.initialize({initializeForTesting:true});this.ready=true;}catch(e){}}
+    return this.ready;},
   // tracking consent is asked once, after the first finished chart, never at launch; nothing depends on the answer
   async askTracking(){if(!this.native||!this.plugin||META.askedATT)return;META.askedATT=true;saveMeta();try{await this.plugin.requestTrackingAuthorization();}catch(e){}},
   // a load that is slow (no signal) is given up on: the game never waits long for an ad
@@ -784,7 +826,7 @@ const Ads={
     if(META.adDay.n>=5){say('That is all the supplies the chandler has today.');return false;}
     let ok=false;
     if(this.native&&this.plugin){const shut=this.closed(['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']);
-      try{await this.init();say('Loading\u2026');await this.within(this.plugin.prepareRewardVideoAd({adId:this.ids.rewarded}),9000);const r=await this.plugin.showRewardVideoAd();ok=!!(r&&(r.amount!=null||r.type));if(ok){say('');await shut.wait(90000);}}
+      try{if(!(await this.init(9000)))throw new Error('no ad');say('Loading\u2026');await this.within(this.plugin.prepareRewardVideoAd({adId:this.ids.rewarded}),9000);const r=await this.plugin.showRewardVideoAd();ok=!!(r&&(r.amount!=null||r.type));if(ok){say('');await shut.wait(90000);}}
       catch(e){shut.off();say(e&&e.code==='REWARDED_AD_CANCELLED'?'Watch the whole ad to spin.':'No ad to show just now.');return false;}
       shut.off();}
     else{for(let n=5;n>0;n--){say('Ad placeholder \u2014 '+n+'\u2026');await new Promise(r=>setTimeout(r,1000));}ok=true;}
@@ -794,7 +836,7 @@ const Ads={
   // so the next bay's dusk never starts underneath one.
   async between(){this.chartsSince++;if(!this.native||!this.plugin||this.off||(META.sessions||0)<2||this.chartsSince<3)return;
     const shut=this.closed(['interstitialAdDismissed','interstitialAdFailedToShow']);
-    try{await this.init();await this.within(this.plugin.prepareInterstitial({adId:this.ids.interstitial}),4000);await this.plugin.showInterstitial();this.chartsSince=0;await shut.wait(90000);}catch(e){}
+    try{if(!(await this.init(4000)))throw new Error('no ad');await this.within(this.plugin.prepareInterstitial({adId:this.ids.interstitial}),4000);await this.plugin.showInterstitial();this.chartsSince=0;await shut.wait(90000);}catch(e){}
     shut.off();}
 };
 function spinWheel(){if(wSpinning)return;wSpinning=true;const go=$('wGo');go.disabled=true;
