@@ -41,7 +41,7 @@ The game is `index.html`. Everything under `ios/` and `native/` only wraps it. *
 
 - The page now has a Content-Security-Policy. In Chromium the whole tutorial walk passes under it at four sizes with no violation. **Run the app once in the Simulator before anything else** (the self-test does it: `node scripts/selftest.mjs`, build, `scripts/sim-selftest.sh …`): if the web view came up blank, the policy would be why. The self-test's two added scripts are named in the bundle's policy by `scripts/selftest.mjs`.
 - Remove Ads follows the App Store's answer at every launch (see the changelog). Worth trying with `Products.storekit`: buy, refund the transaction from Xcode's transaction manager, and launch on three different days (or move the Simulator's date): the title link should return.
-- No ad is requested unless Google's consent SDK answers that one may be. With no network the wheel says "No ad to show just now."
+- No ad is requested unless Google's consent SDK answers that one may be. With no network the wheel says "No ad to show just now." **This also means: if that SDK answers with an error, there are no ads at all, anywhere.** An AdMob app with no consent message published under Privacy & messaging is likely to answer with one (it could not be tried here). Publish the message (step 4 below) before trying the real ids, and check that the test ids still show an ad in the Simulator.
 - No Swift changed.
 
 **Not proved:**

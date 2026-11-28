@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-XZGsHzui988CNkJrYSFN162xH+yImIE/4i70aT0GFpA='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hm46RVLGQKapAIpQMZzHmcwsgpsJC8IbJPjldifHs/8='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -600,23 +600,23 @@ function sendLog(){const sm=playSummary(),txt='INK BEFORE DARK play log\n'+Objec
 // The save is data from outside the game: the web view's storage, or the copy the app keeps in a file. None of it is trusted.
 // cleanSave copies only the fields the game knows, each forced to its type and range, and drops the rest, so a damaged or
 // doctored save can neither put markup on the page nor stop the game from starting. A new save field must be added here.
-const sNum=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):d,sObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},DAY_RE=/^\d{4}-\d{2}-\d{2}$/;
+const sNum=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):d,sObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},DAY_RE=/^\d{4}-\d{2}-\d{2}$/,sDay=v=>typeof v==='string'&&DAY_RE.test(v)?v:'';
 function cleanSave(m){
   const o={schema:SCHEMA,muted:m.muted===true,bays:sNum(m.bays,0,1e9,0),nightsHome:sNum(m.nightsHome,0,1e9,0),nights:sNum(m.nights,0,1e9,0),daily:{}};
   const d=sObj(m.daily);let n=0;for(const k of Object.keys(d)){const v=d[k];if(n<4000&&DAY_RE.test(k)&&v&&typeof v==='object'){o.daily[k]={home:sNum(v.home,0,3,0),strikes:sNum(v.strikes,0,999,0)};n++;}}
   for(let i=0;i<COASTS.length;i++){const b=sObj(m[SKEY(i)]).bays;
     o[SKEY(i)]={bays:(Array.isArray(b)?b.slice(0,COAST_N):[]).map(r=>r&&typeof r==='object'?{lamps:sNum(r.lamps,0,3,0),dry:r.dry===true,tries:sNum(r.tries,0,1e6,0),spare:r.spare===true,first:r.first===true}:null)};}
   const inv=sObj(m.inv);o.inv={ink:sNum(inv.ink,0,999,0),light:sNum(inv.light,0,999,0),tide:sNum(inv.tide,0,999,0)};
-  const c=sObj(m.cards),sn=sObj(c.seen);o.cards={off:c.off===true,seen:{}};for(const k of Object.keys(sn))if(/^[a-z][a-z0-9]{0,15}$/.test(k)&&sn[k])o.cards.seen[k]=1;
+  const c=sObj(m.cards),sn=sObj(c.seen);o.cards={off:c.off===true,seen:{}};n=0;for(const k of Object.keys(sn))if(n<64&&/^[a-z][a-z0-9]{0,15}$/.test(k)&&sn[k]){o.cards.seen[k]=1;n++;}
   o.sessions=sNum(m.sessions,0,1e9,0);
   if(Array.isArray(m.log)){o.log=[];for(const e of m.log.slice(-800))if(Array.isArray(e)&&typeof e[1]==='string'&&/^[A-Z]$/.test(e[1]))o.log.push([sNum(e[0],0,1e11,0),e[1],sNum(e[2],-1e9,1e9,0),sNum(e[3],-1e9,1e9,0)]);}
   o.stamp=sNum(m.stamp,0,9e15,0);
   if(m.layDays!=null)o.layDays=sNum(m.layDays,0,2,0);
-  if(m.lay&&typeof m.lay==='object'){o.lay={};for(const k of Object.keys(sObj(m.lay)))if(DAY_RE.test(k)&&m.lay[k])o.lay[k]=1;}
+  if(m.lay&&typeof m.lay==='object'){o.lay={};n=0;for(const k of Object.keys(sObj(m.lay)))if(n<4000&&DAY_RE.test(k)&&m.lay[k]){o.lay[k]=1;n++;}}
   if(m.bestRun!=null)o.bestRun=sNum(m.bestRun,0,1e5,0);
   // a count that cannot be read is taken as spent: the day's five ads, the three days of doubt over a purchase
-  if(m.adDay&&typeof m.adDay==='object')o.adDay={k:DAY_RE.test(m.adDay.k)?m.adDay.k:'',n:sNum(m.adDay.n,0,5,5)};
-  if(m.noAdsMiss&&typeof m.noAdsMiss==='object')o.noAdsMiss={k:DAY_RE.test(m.noAdsMiss.k)?m.noAdsMiss.k:'',n:sNum(m.noAdsMiss.n,0,3,3)};
+  if(m.adDay&&typeof m.adDay==='object')o.adDay={k:sDay(m.adDay.k),n:sNum(m.adDay.n,0,5,5)};
+  if(m.noAdsMiss&&typeof m.noAdsMiss==='object')o.noAdsMiss={k:sDay(m.noAdsMiss.k),n:sNum(m.noAdsMiss.n,0,3,3)};
   for(const k of['noAds','gc','askedATT','adOpt'])if(typeof m[k]==='boolean')o[k]=m[k];
   return o;}
 async function loadMeta(){let raw=await Store.get(SAVE_KEY);
@@ -789,7 +789,7 @@ $('bNoAds').onclick=e=>{e.preventDefault();if(META.noAds)return;audio();$('bNoAd
 $('bRestore').onclick=e=>{e.preventDefault();$('bRestore').textContent='Checking…';Native.restore().then(ok=>{nativeLine();$('bRestore').textContent=ok?'Restored':'Nothing to restore';});};
 $('bBoard').onclick=e=>{e.preventDefault();audio();Native.gcShow().then(ok=>{$('bBoard').textContent=ok?'Tonight’s leaderboard':'Game Center is not signed in';});};
 // "Ad privacy choices": Google's own form for changing a consent answer. Its SDK has to be asked once in a session before the form can load.
-$('bAdOpt').onclick=e=>{e.preventDefault();if(!Ads.plugin)return;(async()=>{try{if(!Ads.asked)await Ads.consent(false);await Ads.plugin.showPrivacyOptionsForm();await Ads.consent(false);}catch(_){}})();};
+$('bAdOpt').onclick=e=>{e.preventDefault();if(!Ads.plugin)return;(async()=>{try{if(!Ads.asked)await Ads.consent(false);await Ads.plugin.showPrivacyOptionsForm();Ads.mayAsk=false;await Ads.consent(false);}catch(_){}})();};
 // Ads. One interface for the whole game. On the web it is a five-second placeholder and no interstitials;
 // inside the App Store build (Capacitor + @capacitor-community/admob) the same calls show real ads.
 // The unit ids below are Google's public TEST ids. Real ids go in before submission, never before.
@@ -810,7 +810,7 @@ const Ads={
   async init(ms){if(!this.native||!this.plugin)return false;
     if(!this.mayAsk){try{await this.consent(true,ms);}catch(e){this.mayAsk=false;}}
     if(!this.mayAsk)return false;
-    if(!this.ready){try{await this.plugin.initialize({initializeForTesting:true});this.ready=true;}catch(e){}}
+    if(!this.ready){try{await this.within(this.plugin.initialize({initializeForTesting:true}),ms||9000);this.ready=true;}catch(e){}}
     return this.ready;},
   // tracking consent is asked once, after the first finished chart, never at launch; nothing depends on the answer
   async askTracking(){if(!this.native||!this.plugin||META.askedATT)return;META.askedATT=true;saveMeta();try{await this.plugin.requestTrackingAuthorization();}catch(e){}},
@@ -836,7 +836,7 @@ const Ads={
   // so the next bay's dusk never starts underneath one.
   async between(){this.chartsSince++;if(!this.native||!this.plugin||this.off||(META.sessions||0)<2||this.chartsSince<3)return;
     const shut=this.closed(['interstitialAdDismissed','interstitialAdFailedToShow']);
-    try{if(!(await this.init(4000)))throw new Error('no ad');await this.within(this.plugin.prepareInterstitial({adId:this.ids.interstitial}),4000);await this.plugin.showInterstitial();this.chartsSince=0;await shut.wait(90000);}catch(e){}
+    try{if(!(await this.init(4000))){this.chartsSince=0;throw new Error('no ad');}await this.within(this.plugin.prepareInterstitial({adId:this.ids.interstitial}),4000);await this.plugin.showInterstitial();this.chartsSince=0;await shut.wait(90000);}catch(e){}
     shut.off();}
 };
 function spinWheel(){if(wSpinning)return;wSpinning=true;const go=$('wGo');go.disabled=true;

@@ -11,9 +11,10 @@ const KEPT = new Map(SHELL.map(p => { const u = new URL(p, HERE); return [u.path
 const nameOf = request => { const u = new URL(request.url); return u.origin === HERE.origin ? KEPT.get(u.pathname) : undefined; };
 const good = r => !!r && r.ok && r.status === 200 && r.type === 'basic' && !r.redirected;
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all([...KEPT.values()].map(name =>
-    fetch(new Request(name, { cache: 'reload' })).then(r => { if (!good(r)) throw new Error('could not fetch ' + name); return c.put(name, r); })
-  ))).then(() => self.skipWaiting()));
+  // all six are fetched before any is kept, so an install that fails leaves nothing half-kept behind
+  e.waitUntil(Promise.all([...KEPT.values()].map(name =>
+    fetch(new Request(name, { cache: 'reload' })).then(r => { if (!good(r)) throw new Error('could not fetch ' + name); return [name, r]; })
+  )).then(got => caches.open(CACHE).then(c => Promise.all(got.map(([name, r]) => c.put(name, r))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ibd-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

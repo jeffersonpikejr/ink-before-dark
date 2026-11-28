@@ -75,7 +75,7 @@ const fresh=()=>{N.setMeta(N.blank());N.Ads.ready=false;N.Ads.mayAsk=false;N.Ads
 const asks=()=>calls.filter(c=>c[0]==='AdMob'&&/^(initialize|prepare|show(Reward|Interstitial))/.test(c[1])).map(c=>c[1]);
 for(const[what,set,unset]of[['says ads may not be requested',()=>{world.canAds=false;},()=>{world.canAds=true;}],['cannot be reached',()=>{world.consentFails=true;},()=>{world.consentFails=false;}],['could not show its form',()=>{world.formFails=true;},()=>{world.formFails=false;}]]){
   fresh();set();said='';ok(await N.Ads.rewarded(t=>{said=t;})===false&&asks().length===0&&/No ad/.test(said),'a rewarded ad was requested though the consent SDK '+what+': '+asks());
-  N.meta().sessions=2;N.Ads.chartsSince=2;await N.Ads.between();ok(asks().length===0,'an interstitial was requested though the consent SDK '+what+': '+asks());
+  N.meta().sessions=2;N.Ads.chartsSince=2;await N.Ads.between();ok(asks().length===0,'an interstitial was requested though the consent SDK '+what+': '+asks());ok(N.Ads.chartsSince===0,'after a refusal the consent SDK would be asked again at the very next chart');
   unset();ok(await N.Ads.rewarded(noop)===true&&asks().includes('showRewardVideoAd'),'no ad once the consent SDK allowed it again ('+what+')');}
 // the form's own answer is the one that counts: before it the SDK says no, after it yes
 fresh();world.canAds=false;world.formGives={status:'OBTAINED',canRequestAds:true,privacyOptionsRequirementStatus:'REQUIRED'};ok(await N.Ads.rewarded(noop)===true,'the consent form was answered but no ad followed');world.canAds=true;world.formGives=undefined;
@@ -83,6 +83,8 @@ ok(N.Ads.privacyOpt===true&&N.meta().adOpt===true&&made.wOpt.style.display==='bl
 // a later session, before any ad: the link is already there, and it asks the SDK itself before opening Google's form
 N.Ads.ready=false;N.Ads.mayAsk=false;N.Ads.asked=false;N.Ads.privacyOpt=false;calls.length=0;N.nativeLine();ok(made.wOpt.style.display==='block'&&calls.length===0,'a returning player cannot reach "Ad privacy choices" until an ad is requested');
 made.bAdOpt.onclick({preventDefault:noop});await tick();{const o=calls.filter(c=>c[0]==='AdMob').map(c=>c[1]);ok(o[0]==='requestConsentInfo'&&o[1]==='showPrivacyOptionsForm'&&!o.includes('initialize'),'"Ad privacy choices" did not ask the consent SDK and open its form: '+o);}
+// and once the player has been to that form, an earlier yes is not assumed if the SDK cannot be asked again
+N.Ads.mayAsk=true;N.Ads.asked=true;world.consentFails=true;made.bAdOpt.onclick({preventDefault:noop});await tick();ok(N.Ads.mayAsk===false,'an earlier consent answer was still trusted after the privacy form, though the SDK could not be asked');world.consentFails=false;
 world.optNeeded='NOT_REQUIRED';fresh();N.meta().adOpt=true;await N.Ads.rewarded(noop);ok(N.meta().adOpt===false&&made.wOpt.style.display==='none','the link stayed after Google said it is no longer needed');world.optNeeded='REQUIRED';
 // 5. a night: strikes and lamps are felt, and so is the dawn
 N.setMeta(N.blank());calls.length=0;const res=N.playBay(false);await tick();const strikes=res.reduce((a,r)=>a+r.strikes,0),heavy=of('Haptics','impact').filter(c=>c[2].style==='HEAVY').length,note=of('Haptics','notification').length;
@@ -114,6 +116,9 @@ const looksClean=(m,where)=>{const j=JSON.stringify(m);ok(!/[<>]/.test(j),where+
 world.vault=null;store.ibd_save=hostile;N.setMeta(N.blank());await N.loadMeta();looksClean(N.meta(),'web save');
 delete store.ibd_save;world.vault=hostile;N.setMeta(N.blank());await N.loadMeta();looksClean(N.meta(),'vault copy');
 store.ibd_save=JSON.stringify({schema:1,nights:3,stamp:Date.now()});N.setMeta(N.blank());await N.loadMeta();looksClean(N.meta(),'vault copy with a far-future stamp');world.vault=null;
+// a day key that is not a string must not throw (it once did, and the whole save was then taken for junk and written over)
+for(const k of['{"toString":0}','["2026-11-28"]','7','null']){store.ibd_save='{"schema":1,"nights":120,"inv":{"ink":4},"adDay":{"k":'+k+',"n":1},"noAdsMiss":{"k":'+k+',"n":1}}';N.setMeta(N.blank());await N.loadMeta();ok(N.meta().nights===120&&N.meta().inv.ink===4&&N.meta().adDay.k===''&&N.meta().noAdsMiss.k==='','a save with an odd day key ('+k+') was lost or kept the key: '+JSON.stringify(N.meta().adDay));}
+{const many={};for(let i=0;i<500;i++)many['c'+i]=1;store.ibd_save=JSON.stringify({schema:1,nights:2,cards:{seen:many}});N.setMeta(N.blank());await N.loadMeta();ok(Object.keys(N.meta().cards.seen).length<=64,'the list of seen cards is not bounded');}
 for(const junk of['[1,2]','"x"','5','null','{"schema":1,"stamp":{}}','{"schema":2,"nights":4}']){store.ibd_save=junk;N.setMeta(N.blank());let threw=false;try{await N.loadMeta();}catch(e){threw=true;}ok(!threw&&N.meta().nights===0&&typeof N.meta().inv.ink==='number','a junk save broke loading: '+junk);}
 // an honest save comes through whole, and a second pass changes nothing
 const honest={schema:1,muted:true,bays:5,nightsHome:11,nights:15,daily:{'2026-11-28':{home:3,strikes:0}},coast:{bays:[{lamps:3,dry:true,tries:2,spare:true,first:false},{lamps:2,dry:false,tries:1,spare:false,first:false}]},coast2:{bays:[]},coast3:{bays:[]},inv:{ink:1,light:0,tide:2},

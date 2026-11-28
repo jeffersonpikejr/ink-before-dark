@@ -27,7 +27,7 @@ const page=u=>res('GAME '+u);net=u=>page(u);
 await life('install');const names=kept();
 ok(names.length===6&&names.every(n=>n.startsWith(SITE)&&!n.includes('?'))&&names.includes(SITE)&&names.includes(SITE+'index.html')&&names.includes(SITE+'privacy.html'),'install kept: '+names.join(' '));ok(skipped===1,'install did not skip waiting');
 for(const f of['index.html','privacy.html','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png'])ok(fs.existsSync(path.join(root,f)),'sw.js keeps a file that is not there: '+f);
-{const before=new Map(stores.get(CACHE));stores.get(CACHE).clear();net=u=>u.endsWith('privacy.html')?res('Not found',{status:404}):page(u);let threw=false;try{await life('install');}catch(e){threw=true;}ok(threw,'install succeeded with a 404 among its files');stores.set(CACHE,before);net=u=>page(u);}
+{const before=new Map(stores.get(CACHE));stores.get(CACHE).clear();net=u=>u.endsWith('privacy.html')?res('Not found',{status:404}):page(u);let threw=false;try{await life('install');}catch(e){threw=true;}ok(threw,'install succeeded with a 404 among its files');ok(kept().length===0,'a failed install left '+kept().length+' files half-kept');stores.set(CACHE,before);net=u=>page(u);}
 // 2. activate removes this game's old caches and nobody else's (the github.io origin is shared with other projects)
 stores.set('ibd-v0.18',new Map([[SITE,res('OLD')]]));stores.set('another-project',new Map([['x',res('theirs')]]));await life('activate');
 ok(!stores.has('ibd-v0.18')&&stores.has('another-project')&&stores.has(CACHE)&&claimed===1,'activate left: '+[...stores.keys()].join(' '));

@@ -7,4 +7,5 @@ let html = fs.readFileSync(target, 'utf8');
 if (html.includes('SELFTEST')) { console.log('already injected'); process.exit(0); }
 const walk = fs.readFileSync(path.join(root, 'test', 'walk.js'), 'utf8'), self = fs.readFileSync(path.join(root, 'test', 'selftest.js'), 'utf8');
 html = html.replace('</body>', '<script>\n' + walk + '\n</script>\n<script>\n' + self + '\n</script>\n</body>');
-fs.writeFileSync(target, withPolicy(html)); // the two added scripts are named in the bundle's policy, or they would not run console.log('self-test injected into', path.relative(root, target));
+// the two added scripts are named in the bundle's policy, or they would not run
+fs.writeFileSync(target, withPolicy(html)); console.log('self-test injected into', path.relative(root, target));
