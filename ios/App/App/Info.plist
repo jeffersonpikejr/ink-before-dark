@@ -29,7 +29,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>This lets the ads you choose to watch be relevant to you. The game works the same either way.</string>
+	<string>Lets the ads in the game be more relevant to you. The game works the same either way.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

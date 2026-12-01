@@ -139,19 +139,24 @@ No secret, key or credential is in the repository or anywhere in its history. No
 
 ## The privacy label to enter in App Store Connect
 
-Taken from the privacy manifests inside Google Mobile Ads 13.11.0 and UMP 3.1.0 as resolved, and Google's data-disclosure page. Check it against both again at submission, because a newer SDK can change it.
+Taken from the privacy manifests inside Google Mobile Ads 13.11.0 and UMP 3.1.0 as resolved, and Google's data-disclosure page (last updated 2026-11-26, describing SDK 13.12.0). Check it against both again at submission, because a newer SDK can change it. Corrected 2026-12-01 (v0.18.2): see the notes under the table.
 
 | Data type | Linked to the user | Used to track | Purposes |
 |---|---|---|---|
-| Device ID | Yes | **Yes** | Third-party advertising, developer's advertising, analytics |
-| Advertising data | Yes | No | Third-party advertising, developer's advertising, analytics |
-| Coarse location | Yes | No | Third-party advertising, developer's advertising, analytics |
-| Product interaction | Yes | No | Third-party advertising, developer's advertising, analytics |
-| Performance data | No | No | Third-party advertising, developer's advertising, analytics |
+| Device ID | Yes | **Yes** | Third-party advertising, analytics |
+| Advertising data | Yes | **Yes** | Third-party advertising, analytics |
+| Coarse location | Yes | No | Third-party advertising, analytics |
+| Product interaction | Yes | **Yes** | Third-party advertising, analytics |
+| Performance data | **Yes** | No | Third-party advertising, analytics |
 | Crash data | No | No | Analytics |
-| Other diagnostic data | No | No | Third-party advertising, developer's advertising, analytics |
+| Other diagnostic data | No | No | Third-party advertising, analytics |
 
 The game itself collects none of these. Purchases and Game Center are Apple's and are not declared.
+
+What changed on 2026-12-01, and why:
+- **Performance data is linked.** Google's disclosure page calls it "user-associated performance data such as app launch time, hang rate, or energy usage". The table had it as not linked.
+- **Advertising data and product interaction are tracking.** Once a player allows tracking, Google uses the ads they saw and how they interacted with them together with the advertising identifier to choose ads across other companies' apps, which is Apple's definition of tracking. Declaring only the device identifier undersold it. If the `PrivacyInfo.xcprivacy` inside the resolved Google Mobile Ads package marks a type as tracking that this table does not, the manifest wins; open it on the Mac (Xcode's `SourcePackages`) before submission. The app-level privacy manifest, if one is added, must say the same as this table.
+- **"Developer's advertising or marketing" is dropped.** Apple means the developer's own ads or marketing; this game runs neither. Every ad is Google's (third-party advertising).
 
 ## What the Simulator and a device still have to confirm
 
