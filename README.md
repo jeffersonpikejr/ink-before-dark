@@ -54,6 +54,10 @@ Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time 
 
 ## Changelog
 
+### v0.18.3 — No dead end (2026-12-01)
+A fix for the week-1 playtest. Nothing about play changes.
+- **Send play log never ends at "Could not copy."** When neither the share sheet nor the clipboard answers (some in-app browsers, or a share sheet closed without sending), the log now appears in a box under the links, selected, with a line saying to send all of it to whoever sent the game.
+
 ### v0.18.2 — Honest labels (2026-12-01)
 Privacy disclosures brought into line with what the ad SDK does. Nothing about play changes.
 - **The App Store privacy label** (`store/SECURITY_AUDIT.md`): performance data is linked to the user, advertising data and product interaction are declared as tracking alongside the device identifier, and "developer's advertising" is no longer claimed as a purpose.
