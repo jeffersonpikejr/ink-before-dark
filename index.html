@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-A5xW1MW7zcU53d7ehQg2cbkJym3d8NZ8noBUzsYeuMM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-cNm9Z2P3jJ/I2WDRFArj2HHhJUOKtNWdWd2MYw2e8+s='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -152,7 +152,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18.2';
+const VERSION='0.18.3';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -595,8 +595,11 @@ function playSummary(){const L=META.log||[],ses=L.filter(e=>e[1]==='S'),t0=ses.l
     startOvers:cnt('R'),quitsMidBay:cnt('Q'),cardsShown:cnt('C'),cardsSkipped:cnt('K'),cardsOff:!!META.cards.off,wheelSpins:cnt('W'),suppliesUsed:cnt('U'),furthest:L.filter(e=>e[1]==='B'&&e[2]>0).reduce((m,e)=>Math.max(m,e[2]*100+e[3]),0),touch:('ontouchstart' in window),w:innerWidth,h:innerHeight};}
 function sendLog(){const sm=playSummary(),txt='INK BEFORE DARK play log\n'+Object.entries(sm).map(([k,v])=>k+': '+v).join('\n')+'\n--\n'+btoa(JSON.stringify(META.log||[]));
   const done=m=>{$('bLog').textContent=m;};
-  if(navigator.share){navigator.share({title:'Ink Before Dark play log',text:txt}).then(()=>done('Sent. Thank you.'),()=>{try{navigator.clipboard.writeText(txt).then(()=>done('Copied. Paste it to whoever sent you the game.'));}catch(e){}});}
-  else{try{navigator.clipboard.writeText(txt).then(()=>done('Copied. Paste it to whoever sent you the game.'),()=>done('Could not copy.'));}catch(e){done('Could not copy.');}}}
+  // Last resort when neither the share sheet nor the clipboard answers (some in-app browsers, a cancelled share): show the text to copy by hand.
+  const show=()=>{done('Copy the text below');let b=$('logBox');if(!b){b=document.createElement('textarea');b.id='logBox';b.readOnly=true;b.rows=5;b.style.cssText='display:block;width:min(92vw,520px);margin:6px auto 0;font:11px/1.3 monospace;color:#efe6d0;background:rgba(0,0,0,.35);border:1px solid rgba(239,230,208,.4)';$('bLog').parentNode.after(b);}b.value='Send all of this to whoever sent you the game.\n\n'+txt;b.focus();b.select();};
+  const copy=()=>{try{navigator.clipboard.writeText(txt).then(()=>done('Copied. Paste it to whoever sent you the game.'),show);}catch(e){show();}};
+  if(navigator.share){navigator.share({title:'Ink Before Dark play log',text:txt}).then(()=>done('Sent. Thank you.'),copy);}
+  else copy();}
 // The save is data from outside the game: the web view's storage, or the copy the app keeps in a file. None of it is trusted.
 // cleanSave copies only the fields the game knows, each forced to its type and range, and drops the rest, so a damaged or
 // doctored save can neither put markup on the page nor stop the game from starting. A new save field must be added here.
