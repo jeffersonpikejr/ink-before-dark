@@ -26,7 +26,7 @@ Then open http://localhost:8471. Or double-click `index.html`: it is one self-co
 ## The rules she sails by (all of them)
 
 1. She plans the shortest way to the lit lamp that stays 14 units clear of your ink. The faint margin round every stroke is exactly that water.
-2. She knows the plain shoreline. She does not know rocks, or the land that juts out from the shore: headlands, spits and islands. Touch one of those with ink and she knows all of it; a rock needs a stroke across her course.
+2. She knows the plain shoreline. She does not know rocks, or the land that juts out from the shore: headlands, spits and islands. Touch one of those with ink and she knows all of it; a rock needs a stroke across her course, from one edge of the rock to the other. A rock you strike through is hatched in ink the moment you lift the pen; one you touch but do not cross is ringed in red at once.
 3. When she strikes a rock it costs her about two seconds, the bay draws that rock on your chart in red, and she re-plans around it.
 4. If your ink leaves her no way through, she crosses your thinnest line.
 5. The tide allows her about one strike. Two and she is late. Walling off half the bay makes her late too.
@@ -53,6 +53,14 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.18.4 — Did it count? (2026-12-01)
+A teaching fix before the week-1 playtest, from first-hand play: short strokes across a rock sometimes showed no ink and did not count, and the player only learned it at night. No rule the pilot sails by changes; the bench and every chart read as before.
+- **Ink never vanishes in the failing light.** Ink used to fade from dark to light at the same pace the paper fades from light to dark, so for a few seconds halfway through the dusk every stroke was the colour of the paper, and a short one on a rock disappeared into it. It now turns over quickly at that point and stays readable all dusk (and at dawn).
+- **A stroke is answered when you lift the pen.** A rock you can see that one stroke crosses edge to edge is hatched in ink with a soft chime, in the same marks the bay uses in red at dawn. A rock you touched but did not cross gets a red dashed ring, a buzz and "Too short to count. A stroke must cross the whole rock, edge to edge." It answers only for rocks in sight: not under cloud, not hidden, not after the light has mostly gone. It says the ink covers the rock, not that she will miss it: a stroke along her course still does nothing.
+- **The first bay holds the light on all three nights** until your first stroke, not only on the guided first night.
+- The play log counts too-short strokes (`shortStrokes`, event `T`), so the playtest shows whether players learn the rule.
+- The draw card now says "Strike through rocks, edge to edge."
 
 ### v0.18.3 — No dead end (2026-12-01)
 A fix for the week-1 playtest. Nothing about play changes.

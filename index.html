@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-cNm9Z2P3jJ/I2WDRFArj2HHhJUOKtNWdWd2MYw2e8+s='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6mRPWnaKJ+8Dm5DFhtTAshFTdX6x3Oy2VV6qw3bcG9w='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -152,7 +152,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18.3';
+const VERSION='0.18.4';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -418,10 +418,10 @@ function tryBay(seed){
   return{topC,leftC,rightC,isLand,lamps,starts,rocks,rockCells,solid,rid,hard,tours,sumW,inkMul:DIFF.ink,inkFloor:DIFF.floor,isles,shore,topB,leftB,rightB,piece,pieceCells,rx,cur:curV,nightCur,clouds,decoys,bergs,lanes,courses,wind,six:!!DIFF.six,botC,botB,winding:!!DIFF.winding,hdg0:DIFF.winding?0:-Math.PI/2};}
 
 /* ---------- the chart (what you drew, and what the bay added in red) ---------- */
-function newChart(bay){const c={ink:0,spent:0,strokes:[],inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),bay:bay||null};
+function newChart(bay){const c={ink:0,spent:0,strokes:[],marks:new Set(),inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),bay:bay||null};
   if(bay){c.known.set(bay.shore);c.knownHard=dilate(c.known);} // she knows the plain shore; not the headlands, spits and islands that jut out from it
   return c;}
-function cloneChart(c){return{ink:c.ink,spent:c.spent,strokes:c.strokes.slice(),inkNear:c.inkNear.slice(),known:c.known.slice(),knownHard:c.knownHard.slice(),reds:new Set(c.reds),scars:c.scars.slice(),shown:new Set(c.shown),lanes:new Set(c.lanes),lanesRed:new Set(c.lanesRed),bay:c.bay};}
+function cloneChart(c){return{ink:c.ink,spent:c.spent,strokes:c.strokes.slice(),marks:new Set(c.marks),inkNear:c.inkNear.slice(),known:c.known.slice(),knownHard:c.knownHard.slice(),reds:new Set(c.reds),scars:c.scars.slice(),shown:new Set(c.shown),lanes:new Set(c.lanes),lanesRed:new Set(c.lanesRed),bay:c.bay};}
 function flagLand(c,id){if(!id||c.shown.has(id))return false;c.shown.add(id);for(const i of c.bay.pieceCells[id])c.known[i]=1;c.knownHard=dilate(c.known);return true;}
 function inkStamp(c,x,y){if(c.bay){const id=c.bay.piece[cellAt(x,y)];if(id&&!c.shown.has(id))flagLand(c,id);}const R=CFG.CLR,gx0=Math.max(0,((x-R)/CELL)|0),gx1=Math.min(GW-1,((x+R)/CELL)|0),gy0=Math.max(0,((y-R)/CELL)|0),gy1=Math.min(GH-1,((y+R)/CELL)|0);
   for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){const cx=gx*CELL+CELL/2-x,cy=gy*CELL+CELL/2-y;if(cx*cx+cy*cy<=R*R)c.inkNear[gy*GW+gx]=1;}}
@@ -431,6 +431,26 @@ function reveal(bay,c,x,y,ci){const r=bay.rid[ci];let what;
   if(r&&r!==255){const k=r-1;if(!c.reds.has(k)){c.reds.add(k);for(const i of bay.rockCells[k])c.known[i]=1;}what={rock:k};}
   else{flagLand(c,bay.piece[ci]);c.scars.push({x,y});what={land:true};}
   c.knownHard=dilate(c.known);return what;}
+// Draw-time answer to "did that stroke count?": a rock you can see is struck through when one stroke reaches its edge on both sides.
+// It says nothing of her course (a stroke along it still does nothing); it only says the ink covers the rock. Rocks you cannot see
+// (under cloud, not yet drawn, or after the light has gone) get no answer, so the check never tells you more than the chart shows.
+const MARK_TOL=5;
+function rockSeen(bay,q,ni,d,tt){if(d>.8)return false;if(q.kind==='barge'&&ni<2)return false;if(q.from&&!q.kind)return false;
+  for(const f of bay.clouds[ni]||[]){const x=cloudX(f,tt);for(const l of f.lobes)for(let k=0;k<q.rad.length;k++){const a=k/q.rad.length*Math.PI*2;if(Math.hypot(q.x+Math.cos(a)*q.rad[k]-x-l.dx,q.y+Math.sin(a)*q.rad[k]-f.y-l.dy)<l.r)return false;}}
+  return true;}
+function strokeVerdict(bay,c,st,ni,d,tt){const pts=[];if(st.length<=2)pts.push([st[0],st[1]]);
+  for(let i=2;i<st.length;i+=2){const ax=st[i-2],ay=st[i-1],bx=st[i],by=st[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));for(let k=0;k<n;k++)pts.push([lerp(ax,bx,k/n),lerp(ay,by,k/n)]);}
+  if(st.length>2)pts.push([st[st.length-2],st[st.length-1]]);
+  const ok=[],short=[];
+  bay.rocks.forEach((q,k)=>{if(c.reds.has(k)||!rockSeen(bay,q,ni,d,tt))return;
+    if(!pts.some(p=>inRock(q,p[0],p[1])))return;
+    const near=pts.filter(p=>Math.hypot(p[0]-q.x,p[1]-q.y)<q.rmax+40),a=near[0],b=near[near.length-1];let ux=b[0]-a[0],uy=b[1]-a[1];const ul=Math.hypot(ux,uy);
+    let fit=false;if(ul>1){ux/=ul;uy/=ul;let mn=1e9,mx=-1e9,smn=1e9,smx=-1e9;
+      for(let j=0;j<q.rad.length;j++){const an=j/q.rad.length*Math.PI*2,v=Math.cos(an)*q.rad[j]*ux+Math.sin(an)*q.rad[j]*uy;mn=Math.min(mn,v);mx=Math.max(mx,v);}
+      for(const p of near){const v=(p[0]-q.x)*ux+(p[1]-q.y)*uy;smn=Math.min(smn,v);smx=Math.max(smx,v);}
+      fit=smn<=mn+MARK_TOL&&smx>=mx-MARK_TOL;}
+    if(fit){if(!c.marks.has(k)){c.marks.add(k);ok.push(k);}}else if(!c.marks.has(k))short.push(k);});
+  return{ok,short};}
 function rocksMarked(bay,c){let m=0;bay.rockCells.forEach((cells,k)=>{if(c.reds.has(k))return;for(const i of cells)if(c.inkNear[i]){m++;return;}});return m;}
 
 /* ---------- one night: the pilot sails exactly what the chart says ---------- */
@@ -569,6 +589,7 @@ const SFX={
   late(){tone(196,1.6,'sine',.14,98);tone(147,2,'sine',.1,82,.3);},
   dry(){tone(240,.07,'square',.03);},
   tick(){tone(1500,.03,'square',.04);},
+  mark(){tone(1175,.16,'sine',.05);tone(1760,.12,'sine',.025,null,.05);},
   dusk(){tone(294,2.2,'sine',.06);tone(440,2.2,'sine',.04,null,.2);},
   cast(){tone(392,.5,'sine',.08);tone(294,.9,'sine',.07,null,.15);}
 };
@@ -592,7 +613,7 @@ function playSummary(){const L=META.log||[],ses=L.filter(e=>e[1]==='S'),t0=ses.l
   // minutes played: sum of gaps under five minutes between consecutive events
   let secs=0;for(let i=1;i<L.length;i++){const d=L[i][0]-L[i-1][0];if(d>0&&d<300)secs+=d;}
   return{v:VERSION,first:t0?new Date(t0*1000).toISOString().slice(0,16):'',sessions:ses.length,days,back48,minutes:Math.round(secs/60),baysStarted:cnt('B'),baysFinished:cnt('F'),nights:nights.length,nightsHome:nights.filter(e=>e[2]).length,
-    startOvers:cnt('R'),quitsMidBay:cnt('Q'),cardsShown:cnt('C'),cardsSkipped:cnt('K'),cardsOff:!!META.cards.off,wheelSpins:cnt('W'),suppliesUsed:cnt('U'),furthest:L.filter(e=>e[1]==='B'&&e[2]>0).reduce((m,e)=>Math.max(m,e[2]*100+e[3]),0),touch:('ontouchstart' in window),w:innerWidth,h:innerHeight};}
+    startOvers:cnt('R'),quitsMidBay:cnt('Q'),cardsShown:cnt('C'),cardsSkipped:cnt('K'),shortStrokes:cnt('T'),cardsOff:!!META.cards.off,wheelSpins:cnt('W'),suppliesUsed:cnt('U'),furthest:L.filter(e=>e[1]==='B'&&e[2]>0).reduce((m,e)=>Math.max(m,e[2]*100+e[3]),0),touch:('ontouchstart' in window),w:innerWidth,h:innerHeight};}
 function sendLog(){const sm=playSummary(),txt='INK BEFORE DARK play log\n'+Object.entries(sm).map(([k,v])=>k+': '+v).join('\n')+'\n--\n'+btoa(JSON.stringify(META.log||[]));
   const done=m=>{$('bLog').textContent=m;};
   // Last resort when neither the share sheet nor the clipboard answers (some in-app browsers, a cancelled share): show the text to copy by hand.
@@ -873,7 +894,7 @@ function startDusk(){
     :S.ni===0?(fh||'Strike through rocks on her course. Touch a headland or island to flag it.')
     :S.bay.winding?(S.ni===1?'Tonight the river runs against her and sets her west, onto what she cleared before.':'Barges lie at anchor in the channel, without lights. The river still runs.')
     :S.ni===1?(S.wasGuided?'Same bay, same chart, three other lamps. Tonight her course is yours to judge.':'Same bay, same chart. Three other lamps.'):'Last night. What does the chart still owe her?');
-  duskButtons();hint(S.guide?'the light holds until your first stroke':'',true);
+  duskButtons();hint(S.guide||S.wasGuided?'the light holds until your first stroke':'',true);
   SFX.dusk();setSea(0.012);const dc=duskCards();offerCards(dc.ids,dc);}
 function startNight(){
   S.phase='night';S.dark=1;S.stroke=null;setPen(0);
@@ -1186,7 +1207,7 @@ function vSix(c,t){const d=.05,fn=vShoreY;vPaper(c,d);vLand(c,d,fn);const L=[[62
 // s: the moment shown, held still, to a player who has asked their device for less motion
 const CARDS={
   dusk:{k:'How it works',t:'Dusk',l:'Twenty seconds of light. Then she sails for the lamps, in order.',len:7,s:1.2,draw:vDusk},
-  draw:{k:'How it works',t:'Draw what is in her way',l:'Strike through rocks. Touch land that juts out. She keeps clear of ink.',len:8.6,s:3.6,draw:vDraw},
+  draw:{k:'How it works',t:'Draw what is in her way',l:'Strike through rocks, edge to edge. Touch land that juts out. She keeps clear of ink.',len:8.6,s:3.6,draw:vDraw},
   ink:{k:'Second night',t:'One bottle a night',l:'Every stroke spends ink. Short strokes across her course go furthest.',len:7,s:4.9,draw:vInkCard},
   night:{k:'Before she sails',t:'Night',l:'She sails exactly what you drew. The tide is her clock.',len:8,s:3.5,draw:vNightCard},
   wreck:{k:'What happened',t:'What you leave off, she finds',l:'Each strike costs her tide. The bay marks it in red. She never hits it twice.',len:9,s:2.3,draw:vWreck},
@@ -1256,7 +1277,7 @@ function drawGuide(c,d){const tr=S.guideTrack;if(!tr||tr.length<2)return;const c
     if(!S.chart.strokes.length){ // until the first stroke, the stroke to make is shown being made
       const k=(T%2.8)/2.8,q=h.rock;
       if(q){const px=-Math.sin(h.hdg),py=Math.cos(h.hdg),hl=q.rmax+8,a=[q.x-px*hl,q.y-py*hl],b=[q.x+px*hl,q.y+py*hl],p=smooth(clamp((k-.2)/.45,0,1)),al=1-clamp((k-.8)/.2,0,1);
-        c.save();c.globalAlpha=.4*al;c.strokeStyle=mixc(INK,CREAM,d);c.lineWidth=3.4;c.lineCap='round';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p);c.stroke();c.restore();
+        c.save();c.globalAlpha=.4*al;c.strokeStyle=mixc(INK,CREAM,inkK(d));c.lineWidth=3.4;c.lineCap='round';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p);c.stroke();c.restore();
         vPen(c,d,a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p,1-clamp(k/.2,0,1),al);}
       else{const dn=smooth(clamp(k/.3,0,1)),al=1-clamp((k-.75)/.25,0,1);if(k>.3){c.save();c.globalAlpha=.4*al;c.fillStyle=mixc(INK,CREAM,d);c.beginPath();c.arc(h.x,h.y,3.4,0,7);c.fill();c.restore();}vPen(c,d,h.x,h.y,1-dn,al);}}}
   c.restore();}
@@ -1269,7 +1290,7 @@ function update(dt){
   if(S.shake>0)S.shake=Math.max(0,S.shake-dt*22);
   for(const r of S.rings)r.t+=dt;while(S.rings.length&&S.rings[0].t>1.2)S.rings.shift();
   if(S.phase==='dusk'){S.cloudT+=dt;
-    if(!S.began){S.wait+=dt;if(!S.guide&&S.wait>(S.ni===0?3.5:0.6))S.began=true;}
+    if(!S.began){S.wait+=dt;if(!S.guide&&!S.wasGuided&&S.wait>(S.ni===0?3.5:0.6))S.began=true;}
     if(S.began)S.duskT+=dt;
     S.dark=smooth((S.duskT-CFG.GRACE)/(CFG.DUSK-CFG.GRACE))*0.985;
     if(S.duskT>CFG.DUSK-6&&S.duskT-dt<=CFG.DUSK-6)caption('','The light is going.',4);
@@ -1378,13 +1399,18 @@ function drawBoat(c,x,y,hdg,col,glow){c.save();c.translate(x,y);c.rotate(hdg);
   if(glow){const g=c.createRadialGradient(0,0,0,0,0,26);g.addColorStop(0,'rgba(239,230,208,.34)');g.addColorStop(1,'rgba(239,230,208,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,26,0,7);c.fill();}
   c.beginPath();c.moveTo(10,0);c.quadraticCurveTo(2,6,-8,4.5);c.lineTo(-8,-4.5);c.quadraticCurveTo(2,-6,10,0);c.closePath();
   c.fillStyle=col;c.fill();c.restore();}
-function drawInk(c,ch,d){c.lineJoin='round';c.lineCap='round';
+// Paper and ink cross in colour halfway through the dusk; ink that faded with it vanished for a few seconds. It turns over quickly instead.
+const inkK=d=>smooth((d-.45)/.06);
+function drawInk(c,ch,d){c.lineJoin='round';c.lineCap='round';const k=inkK(d);
   // the water she will keep out of: a faint margin round every stroke, so the ink shows what it covers
-  c.strokeStyle=c.fillStyle=mixc(INK,CREAM,d,S.phase==='night'?0.085:0.05);c.lineWidth=CFG.CLR*2;
+  c.strokeStyle=c.fillStyle=mixc(INK,CREAM,k,S.phase==='night'?0.085:0.05);c.lineWidth=CFG.CLR*2;
   for(const st of ch.strokes){if(st.length<=2){c.beginPath();c.arc(st[0],st[1],CFG.CLR,0,7);c.fill();continue;}
     c.beginPath();c.moveTo(st[0],st[1]);for(let i=2;i<st.length;i+=2)c.lineTo(st[i],st[i+1]);c.stroke();}
+  // rocks struck through, edge to edge: hatched in ink, the way the bay hatches what you missed in red
+  if(S.phase==='dusk'&&ch.marks.size&&ch.bay){c.save();for(const r of ch.marks){const q=ch.bay.rocks[r];rockPath(c,q);c.save();c.clip();c.strokeStyle=mixc(INK,CREAM,k,.6);c.lineWidth=1.3;c.beginPath();
+      for(let t=-q.r*2;t<q.r*2;t+=6){c.moveTo(q.x+t-q.r,q.y-q.r*1.3);c.lineTo(q.x+t+q.r,q.y+q.r*1.3);}c.stroke();c.restore();rockPath(c,q);c.strokeStyle=mixc(INK,CREAM,k);c.lineWidth=2.6;c.stroke();}c.restore();}
   // your ink
-  c.strokeStyle=c.fillStyle=mixc(INK,CREAM,d);c.lineWidth=3.4;
+  c.strokeStyle=c.fillStyle=mixc(INK,CREAM,k);c.lineWidth=3.4;
   for(const st of ch.strokes){if(st.length<=2){c.beginPath();c.arc(st[0],st[1],2.6,0,7);c.fill();continue;}
     c.beginPath();c.moveTo(st[0],st[1]);for(let i=2;i<st.length;i+=2)c.lineTo(st[i],st[i+1]);c.stroke();}
 }
@@ -1477,7 +1503,7 @@ function render(){
     drawBoat(c,bp.x,bp.y,done?N.hdg:Math.atan2(nx.y-bp.y,nx.x-bp.x),mixc(INK,CREAM,d),false);
   }
   c.restore();
-  for(const r of S.rings){const t=r.t/1.2;c.strokeStyle=RED;c.globalAlpha=1-t;c.lineWidth=3*(1-t)+1;c.beginPath();c.arc(r.x,r.y,8+t*46,0,7);c.stroke();c.globalAlpha=1;}
+  for(const r of S.rings){const t=r.t/1.2;c.strokeStyle=r.col?r.col(d):RED;if(r.dash)c.setLineDash([4,6]);c.globalAlpha=1-t;c.lineWidth=3*(1-t)+1;c.beginPath();c.arc(r.x,r.y,(r.r||8)+t*46,0,7);c.stroke();c.setLineDash([]);c.globalAlpha=1;}
 }
 
 /* ---------- input: one pointer path for mouse, pen and thumb ---------- */
@@ -1492,7 +1518,7 @@ function penDown(e){
   const p=toWorld(e.clientX,e.clientY),c=S.chart;
   if(p.x<0||p.y<0||p.x>W||p.y>H)return;
   if(c.ink<CFG.BLOT){SFX.dry();Native.buzz('dry');if(!S.toldDry){S.toldDry=true;caption('','The bottle is dry.',2.2);}return;}
-  if(S.guide&&!S.began)hint('');S.began=true;c.ink-=CFG.BLOT;c.spent+=CFG.BLOT;
+  if((S.guide||S.wasGuided)&&!S.began)hint('');S.began=true;c.ink-=CFG.BLOT;c.spent+=CFG.BLOT;
   S.stroke=[p.x,p.y];penId=e.pointerId;c.strokes.push(S.stroke);inkStamp(c,p.x,p.y);
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(!S.capFade){S.capFade=true;const id=capId;after(1.4,()=>{if(capId===id)caption('','');});}}
@@ -1509,7 +1535,16 @@ function penPoint(e){
   if(d>c.ink){const t=c.ink/d;p.x=lx+(p.x-lx)*t;p.y=ly+(p.y-ly)*t;d=c.ink;}
   c.ink-=d;c.spent+=d;st.push(p.x,p.y);inkSeg(c,lx,ly,p.x,p.y);
   setPen(Math.min(.16,.04+d*.012));clearTimeout(penPoint._t);penPoint._t=setTimeout(()=>setPen(0),70);}
-function penUp(ev){if(ev&&S.stroke&&penId!==null&&ev.pointerId!=null&&ev.pointerId!==penId)return;const had=!!S.stroke;penId=null;S.stroke=null;S.ff=false;setPen(0);if(had&&S.guide&&S.phase==='dusk')guideRefresh();}
+function penUp(ev){if(ev&&S.stroke&&penId!==null&&ev.pointerId!=null&&ev.pointerId!==penId)return;const st=S.stroke;penId=null;S.stroke=null;S.ff=false;setPen(0);
+  if(!st||S.phase!=='dusk')return;if(S.guide)guideRefresh();strokeAnswer(st);}
+// The moment a stroke ends: a rock it struck through edge to edge is hatched in ink; a rock it touched but did not cross is flagged at once.
+function strokeAnswer(st){const v=strokeVerdict(S.bay,S.chart,st,S.ni,S.dark,S.cloudT||0),bay=S.bay;
+  for(const k of v.ok){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,col:d=>mixc(INK,CREAM,inkK(d))});}
+  if(v.ok.length)SFX.mark();
+  if(v.short.length){for(const k of v.short){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,dash:1,col:()=>RED});}
+    SFX.dry();Native.buzz('dry');plog('T',S.ni+1,v.short.length);
+    caption('','Too short to count. A stroke must cross the whole rock, edge to edge.',3);
+    if(S.guide)after(3.05,()=>{if(S.guide&&S.phase==='dusk')guideRefresh();});}}
 cv.addEventListener('pointerdown',penDown);cv.addEventListener('pointermove',penMove);
 addEventListener('pointerup',penUp);addEventListener('pointercancel',penUp);
 addEventListener('keydown',e=>{
