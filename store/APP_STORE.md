@@ -1,6 +1,6 @@
 # App Store build — the handoff
 
-_Last updated 2026-11-28, at v0.18.1._
+_Last updated 2026-12-01, at v0.18.1 (native audit: release guard and privacy manifest added)._
 
 The game is `index.html`. Everything under `ios/` and `native/` only wraps it. **The iOS app now builds and runs in the iOS Simulator** (Xcode 27.2, iOS 27.2 SDK) on an iPhone 18 Pro and an iPad Pro 11-inch. On 2026-11-28 it was driven by hand there for the first time: taps, drawing, rotation, a test ad from start to payout. It has not been on a real device, signed, or submitted. This file says what was proved, what was not, and what is left.
 
@@ -133,11 +133,11 @@ npm run ios
 
 ## Before submission
 
-1. Replace the three test ids: `GADApplicationIdentifier` in `ios/App/App/Info.plist`, and `Ads.ids.rewarded` and `Ads.ids.interstitial` in `index.html`. Set `initializeForTesting:false`. Add the rest of Google's current SKAdNetwork list to `Info.plist` (https://developers.google.com/admob/ios/quick-start).
+1. Replace the three test ids: `GADApplicationIdentifier` in `ios/App/App/Info.plist`, and `Ads.ids.rewarded` and `Ads.ids.interstitial` in `index.html`. Set `initializeForTesting:false`. Add the rest of Google's current SKAdNetwork list to `Info.plist` (https://developers.google.com/admob/ios/quick-start). Every Release build and archive prints a **Release guard** warning while a test id is in; an archive with no such warning in its log is the one to submit. A Release build with the self-test still in the bundle fails outright.
 2. Update Capacitor to 8.6.3 or later (`npm install @capacitor/core@latest @capacitor/ios@latest @capacitor/cli@latest`, then `npm run sync`, then build): 8.6.3 hardens the app's local file handler, and the lock is at 8.6.2. See finding L-01 in `store/SECURITY_AUDIT.md`, and its list of what else to settle before submission.
 3. Set the version and build number (Xcode, General).
 4. Screenshots for iPhone and iPad that show the game in use; a fifteen-second preview that is one dusk and one strike.
-5. Archive, upload, TestFlight internal, then a public TestFlight link for outside testers.
+5. Archive. Before uploading, check the binary for file-timestamp calls (finding N-01 in `store/SECURITY_AUDIT.md`): `nm -u <archive>/Products/Applications/App.app/App | grep -E '_(f?stat|lstat|fstatat)$'`. If nothing prints, the File timestamp entry in `ios/App/App/PrivacyInfo.xcprivacy` can come out; if something prints, it stays. Then upload, TestFlight internal, then a public TestFlight link for outside testers (test ads are right for TestFlight).
 6. Submit. Category: Games › Puzzle. **Not** the Kids category.
 
 **Requirements with dates.** Apps must be built with Xcode 26 and the iOS 26 SDK since 2026-04-28; Apple has said the iOS 27 SDK will be required from April 2027. Xcode 27.2 satisfies both.
@@ -150,7 +150,7 @@ npm run ios
 
 - **"It is a website in a wrapper" (guideline 4.2).** Apple lists no native features that settle this. The case rests on: fully offline and bundled, Pencil input, haptics, Game Center, an in-app purchase, a save kept natively, no browser chrome, no links out except the privacy page's contact link.
 - **Privacy labels.** With the Google Mobile Ads SDK, declare: Device ID, Advertising Data, Coarse Location, Product Interaction, Performance Data, Crash Data and Other Diagnostic Data (https://developers.google.com/admob/ios/privacy/data-disclosure, and the privacy manifest inside the SDK itself, which lists the last one). The table to enter, with what is linked and what is tracking, is in `store/SECURITY_AUDIT.md`. Game Center and purchases are Apple's own.
-- **Privacy manifest.** The app's own code uses no "required reason" API (the save is a plain file, not UserDefaults), so the app has no manifest of its own. The AdMob plugin and Google's SDK ship theirs. If a later plugin adds UserDefaults, the app needs a `PrivacyInfo.xcprivacy` with reason CA92.1.
+- **Privacy manifest.** The app has its own, `ios/App/App/PrivacyInfo.xcprivacy` (added 2026-12-01): no tracking and no data collected by the game's own code, and File timestamp (C617.1) for the prebuilt library the AdMob plugin links (N-01). The AdMob plugin, Capacitor, Google Mobile Ads and UMP ship theirs, and Xcode merges them into the privacy report. If a later plugin adds UserDefaults, add reason CA92.1 there.
 - **Ads rules.** Interstitials must be clearly ads with a visible close (2.5.18). Nothing may be withheld from a player who declines tracking (5.1.2); the game never checks the answer. Remove Ads must be an Apple in-app purchase, and it is. Show the store's own price string, never a typed one; the code does.
 - **Restore.** A restore mechanism is required for a non-consumable (3.1.1). It is on the title screen.
 - **Age rating.** Answer the questionnaire (ratings are now 4+, 9+, 13+, 16+, 18+); declare advertising. Do not describe the game as for children anywhere in the listing.
@@ -165,10 +165,12 @@ npm run ios
 | `ios/App/CapApp-SPM/Package.swift` | Written by `cap sync`. Do not edit by hand. |
 | `ios/App/App/Info.plist` | AdMob app id (test), tracking sentence, SKAdNetwork id, orientations |
 | `ios/App/App/App.entitlements` | Game Center |
+| `ios/App/App/PrivacyInfo.xcprivacy` | The app's own privacy manifest |
+| `scripts/release-guard.sh` | The App target's last build phase: fails a Release build holding the self-test, warns on test ad ids. `test/guard.mjs` checks it. |
 | `ios/App/App/Products.storekit` | A local test product for the Simulator |
 | `scripts/build.mjs` | Copies the game into `www/` for Capacitor |
 | `test/native.mjs`, `test/offline.mjs`, `test/sw.mjs` | Checks that run without Xcode |
 | `scripts/csp.mjs` | The Content-Security-Policy; `npm run build` writes the script's hash into `index.html` |
 | `store/SECURITY_AUDIT.md` | The security audit of 2026-11-28: findings, evidence, what was fixed and what is accepted |
 | `scripts/selftest.mjs`, `scripts/sim-selftest.sh`, `test/selftest.js` | The app testing itself in the Simulator, with screenshots, when nothing can tap it |
-| `ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` | The package versions Xcode resolved. Committed, so every build uses the same ones. |
+| `ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` | The package versions Xcode resolved. Committed, so every build uses the same ones. It, not `package-lock.json`, decides the native code that ships (N-02): read every change to it. |

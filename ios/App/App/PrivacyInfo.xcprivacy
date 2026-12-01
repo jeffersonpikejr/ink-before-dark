@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+	The app's own privacy manifest (store/SECURITY_AUDIT.md, L-11 and N-01).
+	The game's own code collects nothing and does not track; Google Mobile Ads and UMP declare their own data and
+	tracking in their manifests, and Xcode merges those into the privacy report.
+	File timestamp, C617.1: the AdMob plugin links webview-native-ui/engine, whose prebuilt Rust library imports
+	stat, fstat, fstatat and lstat, and ships no manifest of its own. Only files inside the app's container are touched.
+-->
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

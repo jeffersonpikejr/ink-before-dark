@@ -7,7 +7,7 @@
     "build": "node scripts/build.mjs",
     "sync": "npm run build && npx cap sync ios",
     "ios": "npm run sync && npx cap open ios",
-    "test": "node test/charts.mjs && node test/cards.mjs && node test/native.mjs && node test/offline.mjs && node test/sw.mjs && node test/bench.mjs 100",
+    "test": "node test/charts.mjs && node test/cards.mjs && node test/native.mjs && node test/offline.mjs && node test/sw.mjs && node test/guard.mjs && node test/bench.mjs 100",
     "pretest": "node scripts/build.mjs"
   },
   "dependencies": {
