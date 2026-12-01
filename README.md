@@ -54,6 +54,13 @@ Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time 
 
 ## Changelog
 
+### v0.18.5 — Tide in hand (2026-12-01)
+Onboarding fixes for the week-1 playtest, from the go-to-market review and approved by the owner. No rule the pilot sails by changes.
+- **The tide shows while you draw.** At dusk a tide bar sits under the ink bar. Full is her shortest course; each detour your ink forces takes some away, and it turns red when what is left would not cover one strike. It sails a copy of the bay that holds only what your chart shows (your ink, the shore, flagged land, rocks in red) and the current you can see, so it tells you nothing you could not work out. Ships and false lights are left out, so it reads a little generous where they lie. The first time it moves, a line under the chart says what it is.
+- **The first night ever puts a bottle of ink in the locker**, said at dawn, ready for the second dusk. The log's supplies still come as before.
+- **The first bay is kept winnable.** `test/charts.mjs` now also fails if the slash bot (strikes the rocks on likely courses, without knowing the lamp order) does not bring her home on all three nights of coast 1, bay 1. Today it does, with 1.9 to 4.5 seconds to spare, so a player who has learned the stroke rule can end the first session on a win.
+- (Holding the light for the first stroke on nights 2 and 3 of the first bay shipped in v0.18.4.)
+
 ### v0.18.4 — Did it count? (2026-12-01)
 A teaching fix before the week-1 playtest, from first-hand play: short strokes across a rock sometimes showed no ink and did not count, and the player only learned it at night. No rule the pilot sails by changes; the bench and every chart read as before.
 - **Ink never vanishes in the failing light.** Ink used to fade from dark to light at the same pace the paper fades from light to dark, so for a few seconds halfway through the dusk every stroke was the colour of the paper, and a short one on a rock disappeared into it. It now turns over quickly at that point and stays readable all dusk (and at dawn).

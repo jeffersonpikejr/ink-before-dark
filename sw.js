@@ -3,7 +3,7 @@
 // Only the game's own files are kept, each under one fixed name, and only a good answer (200, from this site, not a redirect)
 // may replace a kept copy. An error page, a redirect or an address with an odd query string can never become the offline game,
 // and the cache cannot grow. Anything that is not one of these files is left to the browser. `node test/sw.mjs` holds this.
-const CACHE = 'ibd-v0.18.4';
+const CACHE = 'ibd-v0.18.5';
 const SHELL = ['./', 'index.html', 'privacy.html', 'manifest.webmanifest', 'assets/icon-192.png', 'assets/icon-512.png'];
 const HERE = new URL('./', self.location.href);
 const KEPT = new Map(SHELL.map(p => { const u = new URL(p, HERE); return [u.pathname, u.href]; }));
