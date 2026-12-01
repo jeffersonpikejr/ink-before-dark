@@ -54,6 +54,9 @@ Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time 
 
 ## Changelog
 
+### v0.18.6 — New light (2026-12-01)
+A new app icon from the owner: the lighthouse throwing its beam over the sea, a chart in the corner, in ink on night blue. It replaces the old icon everywhere: the iOS AppIcon (1024, full-bleed and opaque, so iOS rounds the corners itself), the home-screen icon, the favicon and the web manifest. The unused vector `assets/icon.svg` is removed. Play does not change.
+
 ### v0.18.5 — Tide in hand (2026-12-01)
 Onboarding fixes for the week-1 playtest, from the go-to-market review and approved by the owner. No rule the pilot sails by changes.
 - **The tide shows while you draw.** At dusk a tide bar sits under the ink bar. Full is her shortest course; each detour your ink forces takes some away, and it turns red when what is left would not cover one strike. It sails a copy of the bay that holds only what your chart shows (your ink, the shore, flagged land, rocks in red) and the current you can see, so it tells you nothing you could not work out. Ships and false lights are left out, so it reads a little generous where they lie. The first time it moves, a line under the chart says what it is.
