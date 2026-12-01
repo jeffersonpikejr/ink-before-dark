@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6mRPWnaKJ+8Dm5DFhtTAshFTdX6x3Oy2VV6qw3bcG9w='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-L1e9VwB9Jj2QMIjGZhmXdGl8ivTwJr5fdKV8MLzyeiM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,6 +28,7 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;displa
 .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--fg);width:100%}
 .bar.low i{background:var(--red)} .bar.low{border-color:var(--red)}
 .meter{display:flex;gap:8px;align-items:center;transition:opacity .5s}
+#meters{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #hud .meter.hide{display:none} /* only one meter shows at a time, and a hidden one must not push the other off a narrow screen */
 .hide{opacity:0 !important;pointer-events:none !important}
 body.still *{transition:none !important}
@@ -123,8 +124,8 @@ button.pri{border-width:2px}
 <canvas id="cv"></canvas><div id="safe"></div>
 <div id="hud" class="hide">
   <span id="hNight"></span><span class="sp"></span>
-  <span class="meter" id="mInk">ink <span class="bar" id="bInk"><i></i></span></span>
-  <span class="meter hide" id="mTide">tide <span class="bar" id="bTide"><i></i></span></span>
+  <span id="meters"><span class="meter" id="mInk">ink <span class="bar" id="bInk"><i></i></span></span>
+  <span class="meter hide" id="mTide">tide <span class="bar" id="bTide"><i></i></span></span></span>
 </div>
 <div id="cap" class="hide"><b></b><span></span></div>
 <div id="hint" class="hide"></div>
@@ -152,7 +153,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18.4';
+const VERSION='0.18.5';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -879,7 +880,7 @@ const SUP={ink:{name:'Ink',tip:'+40% bottle'},light:{name:'Light',tip:'+6 s of d
 function useSupply(k){if(S.phase!=='dusk'||!(META.inv[k]>0))return;META.inv[k]--;saveMeta();plog('U');
   if(k==='ink'){const add=S.inkCap*0.4;S.chart.ink+=add;S.inkCap+=add;S.toldDry=false;}
   else if(k==='light'){S.duskT=Math.max(0,S.duskT-6);}
-  else if(k==='tide'){S.tideBonus=(S.tideBonus||0)+3;}
+  else if(k==='tide'){S.tideBonus=(S.tideBonus||0)+3;tideRefresh(true);}
   caption('',SUP[k].name+' used: '+SUP[k].tip.replace('+','')+'.',1.8);SFX.bell();duskButtons();}
 function duskButtons(){const list=[['Cast off',()=>{if(S.phase==='dusk')startNight();}]];
   for(const k of['ink','light','tide'])if(META.inv[k]>0)list.push(['+'+SUP[k].name+' \u00d7'+META.inv[k],()=>useSupply(k)]);buttons(list);}
@@ -887,8 +888,8 @@ function startDusk(){
   S.phase='dusk';S.duskT=0;S.cloudT=0;S.began=false;S.wait=0;S.dark=0;S.N=null;S.full=false;S.rings.length=0;S.capFade=false;S.toldDry=false;timers.length=0;
   S.chart.ink=bottle(S.bay,S.ni);S.inkCap=Math.max(S.chart.ink,1);S.tideBonus=0;
   el.hNight.textContent=(S.ci!=null?'Bay '+(S.ci+1)+' \u00b7 ':'')+'Night '+(S.ni+1)+' of 3';
-  el.mInk.classList.remove('hide');el.mTide.classList.add('hide');
-  S.guide=cardsOn()&&!cardSeen('guided');S.guideTrack=null;S.guideHit=null;if(S.guide)guideRefresh();
+  el.mInk.classList.remove('hide');el.mTide.classList.remove('hide');
+  S.guide=cardsOn()&&!cardSeen('guided');S.guideTrack=null;S.guideHit=null;if(S.guide)guideRefresh();tideRefresh(true);
   const fh=featHint(S.bay,S.ni);
   caption('Dusk',S.guide?GUIDE_CAP
     :S.ni===0?(fh||'Strike through rocks on her course. Touch a headland or island to flag it.')
@@ -914,7 +915,7 @@ function startDawn(){
   composeWake(N.track);
   const margin=N.limit-N.t,found=N.strikes;
   S.results.push({made:N.made,margin,strikes:found});plog('N',N.made?1:0,found);
-  META.nights++;if(N.made)META.nightsHome++;
+  META.nights++;if(N.made)META.nightsHome++;const gift=META.nights===1;if(gift){META.inv.ink=(META.inv.ink||0)+1;plog('G');}
   const marked=rocksMarked(bay,c),nR=bay.rocks.length,red=c.reds.size;
   const NUM=['no','one','two','three','four','five','six','seven','eight','nine'],num=n=>n<10?NUM[n]:String(n);
   const anyLand=N.hits.some(h=>h.rock==null),rocks=found===1?(anyLand?'one headland':'one rock'):num(found)+(anyLand?' hazards':' rocks'),short=N.need-N.lamps;
@@ -928,6 +929,7 @@ function startDawn(){
   if(N.hits.some(h=>h.berg!=null))line2+='<br>Ice met her in the dark. It had drifted since dusk.';
   if(N.hits.some(h=>h.lane!=null))line2+='<br>A ship crossed her bows. Its lane is on the chart now, in red.';
   if(!N.made&&!S.toldTip&&S.ni<2){S.toldTip=true;line2+='<br>A stroke across her course is enough. She keeps clear of your ink.';}
+  if(gift)line2+='<br>Your first night is in the log: a bottle of ink for the locker. Tap it at any dusk.';
   el.mTide.classList.add('hide');hint('');setSea(0.02);
   if(N.made)SFX.home();else SFX.late();Native.buzz(N.made?'home':'late');
   after(0.6+S.sweepDur+0.35,()=>{if(S.phase!=='dawn')return;caption('Dawn',line1+line2);
@@ -1264,6 +1266,16 @@ $('bReplay').onclick=e=>{e.preventDefault();audio();META.cards={off:false,seen:{
 // the cards a dusk owes: the three that open the first night, or else whatever is new tonight (two at most; the rest keep)
 function duskCards(){if(!cardSeen('dusk'))return{ids:['dusk','draw'],go:'Draw'};
   const ids=[];if(S.ni>0)ids.push('again','ink');ids.push(...feats(S.bay,S.ni).reverse());if(['ink','light','tide'].some(k=>META.inv[k]>0))ids.push('supplies');return{ids,max:2,go:'Draw'};}
+// The tide at dusk: what her course as you have charted it would leave her at the third lamp, if she meets nothing you left off.
+// Full is her shortest course; empty, she misses the tide. It sails a copy of the bay holding only what the chart already shows
+// (your ink, the shore, land you flagged, rocks in red) and the current you can see: no rock, ice, ship or false light you have not been shown.
+const ZERO=new Uint8Array(NC);
+function tideSpare(bay,chart,ni,bonus,noInk){const B=Object.assign({},bay,{solid:ZERO,bergs:[],lanes:[],decoys:[[],[],[]]}),cc=cloneChart(chart);
+  if(noInk){cc.inkNear=new Uint8Array(NC);cc.strokes=[];}
+  const N=nightNew(B,cc,ni);N.limit+=bonus||0;let g=0;while(!N.done&&g++<20000)nightStep(N,B,cc,1/30);return N.made?N.limit-N.t:0;}
+// base: her shortest course with no ink, which changes only when the dusk begins or tide is added
+function tideRefresh(base){if(!S.bay||S.phase!=='dusk')return;const b=S.tideBonus||0;
+  if(base||!S.tideBase)S.tideBase=Math.max(.1,tideSpare(S.bay,S.chart,S.ni,b,true));S.tideLeft=tideSpare(S.bay,S.chart,S.ni,b);}
 // The first night only: her course as the chart stands is pencilled in, up to the first thing she would strike, and the light waits for the first stroke.
 const GUIDE_CAP='Tonight only, her course is pencilled in. Strike through whatever it runs into.';
 function guideRefresh(){if(!S.guide||!S.bay)return;const cc=cloneChart(S.chart),N=nightNew(S.bay,cc,S.ni);let hit=null,g=0;
@@ -1315,6 +1327,7 @@ function update(dt){
   }
   // HUD
   if(S.chart&&S.phase==='dusk'){el.bInk.firstElementChild.style.width=(100*clamp(S.chart.ink/S.inkCap,0,1)).toFixed(1)+'%';el.bInk.classList.toggle('low',S.chart.ink<S.inkCap*0.15);}
+  if(S.phase==='dusk'&&S.tideBase){const f=clamp((S.tideLeft||0)/S.tideBase,0,1);el.bTide.firstElementChild.style.width=(100*f).toFixed(1)+'%';el.bTide.classList.toggle('low',(S.tideLeft||0)<CFG.STRIKE_T);}
   if(S.N&&S.phase==='night'){const f=clamp(1-S.N.t/S.N.limit,0,1);el.bTide.firstElementChild.style.width=(100*f).toFixed(1)+'%';el.bTide.classList.toggle('low',S.N.limit-S.N.t<5);}
   document.body.classList.toggle('light',S.phase!=='title'&&S.dark<0.5);
 }
@@ -1536,7 +1549,8 @@ function penPoint(e){
   c.ink-=d;c.spent+=d;st.push(p.x,p.y);inkSeg(c,lx,ly,p.x,p.y);
   setPen(Math.min(.16,.04+d*.012));clearTimeout(penPoint._t);penPoint._t=setTimeout(()=>setPen(0),70);}
 function penUp(ev){if(ev&&S.stroke&&penId!==null&&ev.pointerId!=null&&ev.pointerId!==penId)return;const st=S.stroke;penId=null;S.stroke=null;S.ff=false;setPen(0);
-  if(!st||S.phase!=='dusk')return;if(S.guide)guideRefresh();strokeAnswer(st);}
+  if(!st||S.phase!=='dusk')return;if(S.guide)guideRefresh();tideRefresh();strokeAnswer(st);
+  if(!S.toldTideBar&&!S.guide){S.toldTideBar=true;hint('the tide bar: what her course leaves her',true);after(4.5,()=>{if(S.phase==='dusk'&&el.hint.textContent.startsWith('the tide bar'))hint('');});}}
 // The moment a stroke ends: a rock it struck through edge to edge is hatched in ink; a rock it touched but did not cross is flagged at once.
 function strokeAnswer(st){const v=strokeVerdict(S.bay,S.chart,st,S.ni,S.dark,S.cloudT||0),bay=S.bay;
   for(const k of v.ok){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,col:d=>mixc(INK,CREAM,inkK(d))});}
