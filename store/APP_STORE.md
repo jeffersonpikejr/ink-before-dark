@@ -1,6 +1,6 @@
 # App Store build — the handoff
 
-_Last updated 2026-12-01, at v0.18.1 (native audit: release guard and privacy manifest added)._
+_Last updated 2026-12-01, at v0.18.2, with the native audit's release guard and privacy manifest._
 
 The game is `index.html`. Everything under `ios/` and `native/` only wraps it. **The iOS app now builds and runs in the iOS Simulator** (Xcode 27.2, iOS 27.2 SDK) on an iPhone 18 Pro and an iPad Pro 11-inch. On 2026-11-28 it was driven by hand there for the first time: taps, drawing, rotation, a test ad from start to payout. It has not been on a real device, signed, or submitted. This file says what was proved, what was not, and what is left.
 
@@ -153,7 +153,9 @@ npm run ios
 - **Privacy manifest.** The app has its own, `ios/App/App/PrivacyInfo.xcprivacy` (added 2026-12-01): no tracking and no data collected by the game's own code, and File timestamp (C617.1) for the prebuilt library the AdMob plugin links (N-01). The AdMob plugin, Capacitor, Google Mobile Ads and UMP ship theirs, and Xcode merges them into the privacy report. If a later plugin adds UserDefaults, add reason CA92.1 there.
 - **Ads rules.** Interstitials must be clearly ads with a visible close (2.5.18). Nothing may be withheld from a player who declines tracking (5.1.2); the game never checks the answer. Remove Ads must be an Apple in-app purchase, and it is. Show the store's own price string, never a typed one; the code does.
 - **Restore.** A restore mechanism is required for a non-consumable (3.1.1). It is on the title screen.
-- **Age rating.** Answer the questionnaire (ratings are now 4+, 9+, 13+, 16+, 18+); declare advertising. Do not describe the game as for children anywhere in the listing.
+- **Age rating.** Answer the questionnaire (ratings are now 4+, 9+, 13+, 16+, 18+); declare advertising. Do not describe the game as for children anywhere in the listing. The game asks Google for ads rated PG at most (`maxAdContentRating` in `Ads.init`). If the questionnaire gives 4+, lower it to `General`; for 13+ or above it may stay.
+- **Privacy policy URL.** App Store Connect needs a working one, and a dead one is a rejection. Give it https://jeffersonpikejr.github.io/ink-before-dark/privacy.html (the repository is staying where it is, decided 2026-11-30). If the repository ever moves or is renamed, update that URL in App Store Connect the same day, and the Issues link on the page with it.
+- **Tracking prompt sentence** (`NSUserTrackingUsageDescription`): "Lets the ads in the game be more relevant to you. The game works the same either way." It no longer says "the ads you choose to watch", because nobody chooses the ads between charts.
 - **Icon** has no transparency (done). Screenshots must show the app in use.
 
 ## Map of the files

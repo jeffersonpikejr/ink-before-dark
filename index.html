@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GF1urClrsAGB5l/tJlYheqQk5ThJWNsVet/t3BQRBEg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-A5xW1MW7zcU53d7ehQg2cbkJym3d8NZ8noBUzsYeuMM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -152,7 +152,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18.1';
+const VERSION='0.18.2';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -806,11 +806,11 @@ const Ads={
     if(form&&ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED'){const after=await this.plugin.showConsentForm();if(after)ci=Object.assign({},ci,after);}
     this.mayAsk=!!(ci&&ci.canRequestAds);this.privacyOpt=!!(ci&&ci.privacyOptionsRequirementStatus==='REQUIRED');
     if(!!META.adOpt!==this.privacyOpt){META.adOpt=this.privacyOpt;saveMeta();}nativeLine();return this.mayAsk;},
-  // true when an ad may be requested now
+  // true when an ad may be requested now. Ads are capped at Google's PG rating: keep that at or below the App Store age rating.
   async init(ms){if(!this.native||!this.plugin)return false;
     if(!this.mayAsk){try{await this.consent(true,ms);}catch(e){this.mayAsk=false;}}
     if(!this.mayAsk)return false;
-    if(!this.ready){try{await this.within(this.plugin.initialize({initializeForTesting:true}),ms||9000);this.ready=true;}catch(e){}}
+    if(!this.ready){try{await this.within(this.plugin.initialize({initializeForTesting:true,maxAdContentRating:'ParentalGuidance'}),ms||9000);this.ready=true;}catch(e){}}
     return this.ready;},
   // tracking consent is asked once, after the first finished chart, never at launch; nothing depends on the answer
   async askTracking(){if(!this.native||!this.plugin||META.askedATT)return;META.askedATT=true;saveMeta();try{await this.plugin.requestTrackingAuthorization();}catch(e){}},
