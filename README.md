@@ -26,7 +26,7 @@ Then open http://localhost:8471. Or double-click `index.html`: it is one self-co
 ## The rules she sails by (all of them)
 
 1. She plans the shortest way to the lit lamp that stays 14 units clear of your ink. The faint margin round every stroke is exactly that water.
-2. She knows the plain shoreline. She does not know rocks, or the land that juts out from the shore: headlands, spits and islands. Touch one of those with ink and she knows all of it; a rock needs a stroke across her course, from one edge of the rock to the other. A rock you strike through is hatched in ink the moment you lift the pen; one you touch but do not cross is ringed in red at once.
+2. She knows the plain shoreline. She does not know rocks, or the land that juts out from the shore: headlands, spits and islands. Touch one of those with ink and she knows all of it; a rock needs a stroke across her course. When you lift the pen, a rock your stroke covers end to end is hatched in ink; one it only partly covers gets a dashed pencil ring, because she could still clip it.
 3. When she strikes a rock it costs her about two seconds, the bay draws that rock on your chart in red, and she re-plans around it.
 4. If your ink leaves her no way through, she crosses your thinnest line.
 5. The tide allows her about one strike. Two and she is late. Walling off half the bay makes her late too.
@@ -53,6 +53,12 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.18.7 — A caution, not a rule (2026-12-02)
+The owner's call: v0.18.4 taught that a stroke must cross a rock edge to edge, and that was wrong. A stroke counts when it turns her, and the margin round every stroke (rule 1) can carry a stroke past a rock it does not span. The flag stays, as advice.
+- A stroke that touches a rock without covering it now gets a dashed pencil ring, a soft tick and "Careful: that rock could still catch her. A stroke across all of it is safer." It used to get a red ring, an error buzz and "Too short to count."
+- A rock counts as covered, and is hatched in ink, when one stroke reaches within 8 units of its outline on both sides (it was 5). On 300 bays, straight strokes across her course that stopped that far short still turned her 99% of the time.
+- The draw card is back to "Strike through rocks." The `T` play-log event stays (`shortStrokes`), and now counts these cautions.
 
 ### v0.18.6 — New light (2026-12-01)
 A new app icon from the owner: the lighthouse throwing its beam over the sea, a chart in the corner, in ink on night blue. It replaces the old icon everywhere: the iOS AppIcon (1024, full-bleed and opaque, so iOS rounds the corners itself), the home-screen icon, the favicon and the web manifest. The unused vector `assets/icon.svg` is removed. Play does not change.

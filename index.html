@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-z9DDFs/si4v8M5qN+Ui23mYrJ81/osHUVLPZi147yYk='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YjKpHGyFAzuPahwEzCuYqfVP3oXRi3IHm/OCHtW/3Dg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -153,7 +153,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18.6';
+const VERSION='0.18.7';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -432,10 +432,13 @@ function reveal(bay,c,x,y,ci){const r=bay.rid[ci];let what;
   if(r&&r!==255){const k=r-1;if(!c.reds.has(k)){c.reds.add(k);for(const i of bay.rockCells[k])c.known[i]=1;}what={rock:k};}
   else{flagLand(c,bay.piece[ci]);c.scars.push({x,y});what={land:true};}
   c.knownHard=dilate(c.known);return what;}
-// Draw-time answer to "did that stroke count?": a rock you can see is struck through when one stroke reaches its edge on both sides.
-// It says nothing of her course (a stroke along it still does nothing); it only says the ink covers the rock. Rocks you cannot see
-// (under cloud, not yet drawn, or after the light has gone) get no answer, so the check never tells you more than the chart shows.
-const MARK_TOL=5;
+// Draw-time answer to "how well did that stroke cover the rock?". It is advice, not a rule: a stroke counts when it turns her, and the
+// margin she keeps (CFG.CLR) carries a stroke a little past its own ends. A rock you can see is covered when one stroke reaches to within
+// MARK_TOL of its outline on both sides (straight strokes across her course that stop 8 short of each edge still turned her 99% of the time
+// on 300 bays); a rock touched but not covered gets a caution, because she could still clip it. It says nothing of her course (a stroke along
+// it still does nothing). Rocks you cannot see (under cloud, not yet drawn, or after the light has gone) get no answer, so it never tells
+// you more than the chart shows.
+const MARK_TOL=8;
 function rockSeen(bay,q,ni,d,tt){if(d>.8)return false;if(q.kind==='barge'&&ni<2)return false;if(q.from&&!q.kind)return false;
   for(const f of bay.clouds[ni]||[]){const x=cloudX(f,tt);for(const l of f.lobes)for(let k=0;k<q.rad.length;k++){const a=k/q.rad.length*Math.PI*2;if(Math.hypot(q.x+Math.cos(a)*q.rad[k]-x-l.dx,q.y+Math.sin(a)*q.rad[k]-f.y-l.dy)<l.r)return false;}}
   return true;}
@@ -1209,7 +1212,7 @@ function vSix(c,t){const d=.05,fn=vShoreY;vPaper(c,d);vLand(c,d,fn);const L=[[62
 // s: the moment shown, held still, to a player who has asked their device for less motion
 const CARDS={
   dusk:{k:'How it works',t:'Dusk',l:'Twenty seconds of light. Then she sails for the lamps, in order.',len:7,s:1.2,draw:vDusk},
-  draw:{k:'How it works',t:'Draw what is in her way',l:'Strike through rocks, edge to edge. Touch land that juts out. She keeps clear of ink.',len:8.6,s:3.6,draw:vDraw},
+  draw:{k:'How it works',t:'Draw what is in her way',l:'Strike through rocks. Touch land that juts out. She keeps clear of ink.',len:8.6,s:3.6,draw:vDraw},
   ink:{k:'Second night',t:'One bottle a night',l:'Every stroke spends ink. Short strokes across her course go furthest.',len:7,s:4.9,draw:vInkCard},
   night:{k:'Before she sails',t:'Night',l:'She sails exactly what you drew. The tide is her clock.',len:8,s:3.5,draw:vNightCard},
   wreck:{k:'What happened',t:'What you leave off, she finds',l:'Each strike costs her tide. The bay marks it in red. She never hits it twice.',len:9,s:2.3,draw:vWreck},
@@ -1419,7 +1422,7 @@ function drawInk(c,ch,d){c.lineJoin='round';c.lineCap='round';const k=inkK(d);
   c.strokeStyle=c.fillStyle=mixc(INK,CREAM,k,S.phase==='night'?0.085:0.05);c.lineWidth=CFG.CLR*2;
   for(const st of ch.strokes){if(st.length<=2){c.beginPath();c.arc(st[0],st[1],CFG.CLR,0,7);c.fill();continue;}
     c.beginPath();c.moveTo(st[0],st[1]);for(let i=2;i<st.length;i+=2)c.lineTo(st[i],st[i+1]);c.stroke();}
-  // rocks struck through, edge to edge: hatched in ink, the way the bay hatches what you missed in red
+  // rocks your ink covers end to end: hatched in ink, the way the bay hatches what you missed in red
   if(S.phase==='dusk'&&ch.marks.size&&ch.bay){c.save();for(const r of ch.marks){const q=ch.bay.rocks[r];rockPath(c,q);c.save();c.clip();c.strokeStyle=mixc(INK,CREAM,k,.6);c.lineWidth=1.3;c.beginPath();
       for(let t=-q.r*2;t<q.r*2;t+=6){c.moveTo(q.x+t-q.r,q.y-q.r*1.3);c.lineTo(q.x+t+q.r,q.y+q.r*1.3);}c.stroke();c.restore();rockPath(c,q);c.strokeStyle=mixc(INK,CREAM,k);c.lineWidth=2.6;c.stroke();}c.restore();}
   // your ink
@@ -1551,13 +1554,13 @@ function penPoint(e){
 function penUp(ev){if(ev&&S.stroke&&penId!==null&&ev.pointerId!=null&&ev.pointerId!==penId)return;const st=S.stroke;penId=null;S.stroke=null;S.ff=false;setPen(0);
   if(!st||S.phase!=='dusk')return;if(S.guide)guideRefresh();tideRefresh();strokeAnswer(st);
   if(!S.toldTideBar&&!S.guide){S.toldTideBar=true;hint('the tide bar: what her course leaves her',true);after(4.5,()=>{if(S.phase==='dusk'&&el.hint.textContent.startsWith('the tide bar'))hint('');});}}
-// The moment a stroke ends: a rock it struck through edge to edge is hatched in ink; a rock it touched but did not cross is flagged at once.
+// The moment a stroke ends: a rock it covers end to end is hatched in ink; a rock it only partly covers gets a pencil caution, because she could still clip it.
 function strokeAnswer(st){const v=strokeVerdict(S.bay,S.chart,st,S.ni,S.dark,S.cloudT||0),bay=S.bay;
   for(const k of v.ok){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,col:d=>mixc(INK,CREAM,inkK(d))});}
   if(v.ok.length)SFX.mark();
-  if(v.short.length){for(const k of v.short){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,dash:1,col:()=>RED});}
-    SFX.dry();Native.buzz('dry');plog('T',S.ni+1,v.short.length);
-    caption('','Too short to count. A stroke must cross the whole rock, edge to edge.',3);
+  if(v.short.length){for(const k of v.short){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,dash:1,col:d=>mixc([92,100,114],CREAM,d,.9)});}
+    SFX.tick();plog('T',S.ni+1,v.short.length);
+    caption('','Careful: that rock could still catch her. A stroke across all of it is safer.',3);
     if(S.guide)after(3.05,()=>{if(S.guide&&S.phase==='dusk')guideRefresh();});}}
 cv.addEventListener('pointerdown',penDown);cv.addEventListener('pointermove',penMove);
 addEventListener('pointerup',penUp);addEventListener('pointercancel',penUp);
