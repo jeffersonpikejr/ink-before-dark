@@ -26,7 +26,7 @@ Then open http://localhost:8471. Or double-click `index.html`: it is one self-co
 ## The rules she sails by (all of them)
 
 1. She plans the shortest way to the lit lamp that stays 14 units clear of your ink. The faint margin round every stroke is exactly that water.
-2. She knows the plain shoreline. She does not know rocks, or the land that juts out from the shore: headlands, spits and islands. Touch one of those with ink and she knows all of it; a rock needs a stroke across her course, from one edge of the rock to the other. A rock you strike through is hatched in ink the moment you lift the pen; one you touch but do not cross is ringed in red at once.
+2. She knows the plain shoreline. She does not know rocks, or the land that juts out from the shore: headlands, spits and islands. Touch one of those with ink and she knows all of it; a rock needs a stroke across her course.
 3. When she strikes a rock it costs her about two seconds, the bay draws that rock on your chart in red, and she re-plans around it.
 4. If your ink leaves her no way through, she crosses your thinnest line.
 5. The tide allows her about one strike. Two and she is late. Walling off half the bay makes her late too.
@@ -53,6 +53,11 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.18.7 — Any stroke that turns her (2026-12-02)
+The owner's call: the "edge to edge" rule taught in v0.18.4 was wrong. A stroke counts when it turns her, and the faint margin round every stroke (rule 1) means a stroke shorter than the rock can still do that. The game never asked for edge to edge, so the lesson came out.
+- Removed: the ink hatch on a rock crossed edge to edge, the red ring and "Too short to count" caption, the chime and buzz with them, and the `T` play-log event. The draw card is back to "Strike through rocks." The README's rule 2 is back to its own words.
+- Kept: ink that stays readable through mid-dusk, the light held on the first bay, the tide bar at dusk (it measures what the pilot will actually do), ink after the first night, and the first-bay check.
 
 ### v0.18.6 — New light (2026-12-01)
 A new app icon from the owner: the lighthouse throwing its beam over the sea, a chart in the corner, in ink on night blue. It replaces the old icon everywhere: the iOS AppIcon (1024, full-bleed and opaque, so iOS rounds the corners itself), the home-screen icon, the favicon and the web manifest. The unused vector `assets/icon.svg` is removed. Play does not change.
