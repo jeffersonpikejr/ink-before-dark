@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-RP6uyUUkvWe9GlLy8La7CmP+aRoywxMR8HllsL5ogzw='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YjKpHGyFAzuPahwEzCuYqfVP3oXRi3IHm/OCHtW/3Dg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -419,10 +419,10 @@ function tryBay(seed){
   return{topC,leftC,rightC,isLand,lamps,starts,rocks,rockCells,solid,rid,hard,tours,sumW,inkMul:DIFF.ink,inkFloor:DIFF.floor,isles,shore,topB,leftB,rightB,piece,pieceCells,rx,cur:curV,nightCur,clouds,decoys,bergs,lanes,courses,wind,six:!!DIFF.six,botC,botB,winding:!!DIFF.winding,hdg0:DIFF.winding?0:-Math.PI/2};}
 
 /* ---------- the chart (what you drew, and what the bay added in red) ---------- */
-function newChart(bay){const c={ink:0,spent:0,strokes:[],inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),bay:bay||null};
+function newChart(bay){const c={ink:0,spent:0,strokes:[],marks:new Set(),inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),bay:bay||null};
   if(bay){c.known.set(bay.shore);c.knownHard=dilate(c.known);} // she knows the plain shore; not the headlands, spits and islands that jut out from it
   return c;}
-function cloneChart(c){return{ink:c.ink,spent:c.spent,strokes:c.strokes.slice(),inkNear:c.inkNear.slice(),known:c.known.slice(),knownHard:c.knownHard.slice(),reds:new Set(c.reds),scars:c.scars.slice(),shown:new Set(c.shown),lanes:new Set(c.lanes),lanesRed:new Set(c.lanesRed),bay:c.bay};}
+function cloneChart(c){return{ink:c.ink,spent:c.spent,strokes:c.strokes.slice(),marks:new Set(c.marks),inkNear:c.inkNear.slice(),known:c.known.slice(),knownHard:c.knownHard.slice(),reds:new Set(c.reds),scars:c.scars.slice(),shown:new Set(c.shown),lanes:new Set(c.lanes),lanesRed:new Set(c.lanesRed),bay:c.bay};}
 function flagLand(c,id){if(!id||c.shown.has(id))return false;c.shown.add(id);for(const i of c.bay.pieceCells[id])c.known[i]=1;c.knownHard=dilate(c.known);return true;}
 function inkStamp(c,x,y){if(c.bay){const id=c.bay.piece[cellAt(x,y)];if(id&&!c.shown.has(id))flagLand(c,id);}const R=CFG.CLR,gx0=Math.max(0,((x-R)/CELL)|0),gx1=Math.min(GW-1,((x+R)/CELL)|0),gy0=Math.max(0,((y-R)/CELL)|0),gy1=Math.min(GH-1,((y+R)/CELL)|0);
   for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){const cx=gx*CELL+CELL/2-x,cy=gy*CELL+CELL/2-y;if(cx*cx+cy*cy<=R*R)c.inkNear[gy*GW+gx]=1;}}
@@ -432,6 +432,29 @@ function reveal(bay,c,x,y,ci){const r=bay.rid[ci];let what;
   if(r&&r!==255){const k=r-1;if(!c.reds.has(k)){c.reds.add(k);for(const i of bay.rockCells[k])c.known[i]=1;}what={rock:k};}
   else{flagLand(c,bay.piece[ci]);c.scars.push({x,y});what={land:true};}
   c.knownHard=dilate(c.known);return what;}
+// Draw-time answer to "how well did that stroke cover the rock?". It is advice, not a rule: a stroke counts when it turns her, and the
+// margin she keeps (CFG.CLR) carries a stroke a little past its own ends. A rock you can see is covered when one stroke reaches to within
+// MARK_TOL of its outline on both sides (straight strokes across her course that stop 8 short of each edge still turned her 99% of the time
+// on 300 bays); a rock touched but not covered gets a caution, because she could still clip it. It says nothing of her course (a stroke along
+// it still does nothing). Rocks you cannot see (under cloud, not yet drawn, or after the light has gone) get no answer, so it never tells
+// you more than the chart shows.
+const MARK_TOL=8;
+function rockSeen(bay,q,ni,d,tt){if(d>.8)return false;if(q.kind==='barge'&&ni<2)return false;if(q.from&&!q.kind)return false;
+  for(const f of bay.clouds[ni]||[]){const x=cloudX(f,tt);for(const l of f.lobes)for(let k=0;k<q.rad.length;k++){const a=k/q.rad.length*Math.PI*2;if(Math.hypot(q.x+Math.cos(a)*q.rad[k]-x-l.dx,q.y+Math.sin(a)*q.rad[k]-f.y-l.dy)<l.r)return false;}}
+  return true;}
+function strokeVerdict(bay,c,st,ni,d,tt){const pts=[];if(st.length<=2)pts.push([st[0],st[1]]);
+  for(let i=2;i<st.length;i+=2){const ax=st[i-2],ay=st[i-1],bx=st[i],by=st[i+1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));for(let k=0;k<n;k++)pts.push([lerp(ax,bx,k/n),lerp(ay,by,k/n)]);}
+  if(st.length>2)pts.push([st[st.length-2],st[st.length-1]]);
+  const ok=[],short=[];
+  bay.rocks.forEach((q,k)=>{if(c.reds.has(k)||!rockSeen(bay,q,ni,d,tt))return;
+    if(!pts.some(p=>inRock(q,p[0],p[1])))return;
+    const near=pts.filter(p=>Math.hypot(p[0]-q.x,p[1]-q.y)<q.rmax+40),a=near[0],b=near[near.length-1];let ux=b[0]-a[0],uy=b[1]-a[1];const ul=Math.hypot(ux,uy);
+    let fit=false;if(ul>1){ux/=ul;uy/=ul;let mn=1e9,mx=-1e9,smn=1e9,smx=-1e9;
+      for(let j=0;j<q.rad.length;j++){const an=j/q.rad.length*Math.PI*2,v=Math.cos(an)*q.rad[j]*ux+Math.sin(an)*q.rad[j]*uy;mn=Math.min(mn,v);mx=Math.max(mx,v);}
+      for(const p of near){const v=(p[0]-q.x)*ux+(p[1]-q.y)*uy;smn=Math.min(smn,v);smx=Math.max(smx,v);}
+      fit=smn<=mn+MARK_TOL&&smx>=mx-MARK_TOL;}
+    if(fit){if(!c.marks.has(k)){c.marks.add(k);ok.push(k);}}else if(!c.marks.has(k))short.push(k);});
+  return{ok,short};}
 function rocksMarked(bay,c){let m=0;bay.rockCells.forEach((cells,k)=>{if(c.reds.has(k))return;for(const i of cells)if(c.inkNear[i]){m++;return;}});return m;}
 
 /* ---------- one night: the pilot sails exactly what the chart says ---------- */
@@ -570,6 +593,7 @@ const SFX={
   late(){tone(196,1.6,'sine',.14,98);tone(147,2,'sine',.1,82,.3);},
   dry(){tone(240,.07,'square',.03);},
   tick(){tone(1500,.03,'square',.04);},
+  mark(){tone(1175,.16,'sine',.05);tone(1760,.12,'sine',.025,null,.05);},
   dusk(){tone(294,2.2,'sine',.06);tone(440,2.2,'sine',.04,null,.2);},
   cast(){tone(392,.5,'sine',.08);tone(294,.9,'sine',.07,null,.15);}
 };
@@ -593,7 +617,7 @@ function playSummary(){const L=META.log||[],ses=L.filter(e=>e[1]==='S'),t0=ses.l
   // minutes played: sum of gaps under five minutes between consecutive events
   let secs=0;for(let i=1;i<L.length;i++){const d=L[i][0]-L[i-1][0];if(d>0&&d<300)secs+=d;}
   return{v:VERSION,first:t0?new Date(t0*1000).toISOString().slice(0,16):'',sessions:ses.length,days,back48,minutes:Math.round(secs/60),baysStarted:cnt('B'),baysFinished:cnt('F'),nights:nights.length,nightsHome:nights.filter(e=>e[2]).length,
-    startOvers:cnt('R'),quitsMidBay:cnt('Q'),cardsShown:cnt('C'),cardsSkipped:cnt('K'),cardsOff:!!META.cards.off,wheelSpins:cnt('W'),suppliesUsed:cnt('U'),furthest:L.filter(e=>e[1]==='B'&&e[2]>0).reduce((m,e)=>Math.max(m,e[2]*100+e[3]),0),touch:('ontouchstart' in window),w:innerWidth,h:innerHeight};}
+    startOvers:cnt('R'),quitsMidBay:cnt('Q'),cardsShown:cnt('C'),cardsSkipped:cnt('K'),shortStrokes:cnt('T'),cardsOff:!!META.cards.off,wheelSpins:cnt('W'),suppliesUsed:cnt('U'),furthest:L.filter(e=>e[1]==='B'&&e[2]>0).reduce((m,e)=>Math.max(m,e[2]*100+e[3]),0),touch:('ontouchstart' in window),w:innerWidth,h:innerHeight};}
 function sendLog(){const sm=playSummary(),txt='INK BEFORE DARK play log\n'+Object.entries(sm).map(([k,v])=>k+': '+v).join('\n')+'\n--\n'+btoa(JSON.stringify(META.log||[]));
   const done=m=>{$('bLog').textContent=m;};
   // Last resort when neither the share sheet nor the clipboard answers (some in-app browsers, a cancelled share): show the text to copy by hand.
@@ -1398,6 +1422,9 @@ function drawInk(c,ch,d){c.lineJoin='round';c.lineCap='round';const k=inkK(d);
   c.strokeStyle=c.fillStyle=mixc(INK,CREAM,k,S.phase==='night'?0.085:0.05);c.lineWidth=CFG.CLR*2;
   for(const st of ch.strokes){if(st.length<=2){c.beginPath();c.arc(st[0],st[1],CFG.CLR,0,7);c.fill();continue;}
     c.beginPath();c.moveTo(st[0],st[1]);for(let i=2;i<st.length;i+=2)c.lineTo(st[i],st[i+1]);c.stroke();}
+  // rocks your ink covers end to end: hatched in ink, the way the bay hatches what you missed in red
+  if(S.phase==='dusk'&&ch.marks.size&&ch.bay){c.save();for(const r of ch.marks){const q=ch.bay.rocks[r];rockPath(c,q);c.save();c.clip();c.strokeStyle=mixc(INK,CREAM,k,.6);c.lineWidth=1.3;c.beginPath();
+      for(let t=-q.r*2;t<q.r*2;t+=6){c.moveTo(q.x+t-q.r,q.y-q.r*1.3);c.lineTo(q.x+t+q.r,q.y+q.r*1.3);}c.stroke();c.restore();rockPath(c,q);c.strokeStyle=mixc(INK,CREAM,k);c.lineWidth=2.6;c.stroke();}c.restore();}
   // your ink
   c.strokeStyle=c.fillStyle=mixc(INK,CREAM,k);c.lineWidth=3.4;
   for(const st of ch.strokes){if(st.length<=2){c.beginPath();c.arc(st[0],st[1],2.6,0,7);c.fill();continue;}
@@ -1492,7 +1519,7 @@ function render(){
     drawBoat(c,bp.x,bp.y,done?N.hdg:Math.atan2(nx.y-bp.y,nx.x-bp.x),mixc(INK,CREAM,d),false);
   }
   c.restore();
-  for(const r of S.rings){const t=r.t/1.2;c.strokeStyle=RED;c.globalAlpha=1-t;c.lineWidth=3*(1-t)+1;c.beginPath();c.arc(r.x,r.y,8+t*46,0,7);c.stroke();c.globalAlpha=1;}
+  for(const r of S.rings){const t=r.t/1.2;c.strokeStyle=r.col?r.col(d):RED;if(r.dash)c.setLineDash([4,6]);c.globalAlpha=1-t;c.lineWidth=3*(1-t)+1;c.beginPath();c.arc(r.x,r.y,(r.r||8)+t*46,0,7);c.stroke();c.setLineDash([]);c.globalAlpha=1;}
 }
 
 /* ---------- input: one pointer path for mouse, pen and thumb ---------- */
@@ -1525,8 +1552,16 @@ function penPoint(e){
   c.ink-=d;c.spent+=d;st.push(p.x,p.y);inkSeg(c,lx,ly,p.x,p.y);
   setPen(Math.min(.16,.04+d*.012));clearTimeout(penPoint._t);penPoint._t=setTimeout(()=>setPen(0),70);}
 function penUp(ev){if(ev&&S.stroke&&penId!==null&&ev.pointerId!=null&&ev.pointerId!==penId)return;const st=S.stroke;penId=null;S.stroke=null;S.ff=false;setPen(0);
-  if(!st||S.phase!=='dusk')return;if(S.guide)guideRefresh();tideRefresh();
+  if(!st||S.phase!=='dusk')return;if(S.guide)guideRefresh();tideRefresh();strokeAnswer(st);
   if(!S.toldTideBar&&!S.guide){S.toldTideBar=true;hint('the tide bar: what her course leaves her',true);after(4.5,()=>{if(S.phase==='dusk'&&el.hint.textContent.startsWith('the tide bar'))hint('');});}}
+// The moment a stroke ends: a rock it covers end to end is hatched in ink; a rock it only partly covers gets a pencil caution, because she could still clip it.
+function strokeAnswer(st){const v=strokeVerdict(S.bay,S.chart,st,S.ni,S.dark,S.cloudT||0),bay=S.bay;
+  for(const k of v.ok){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,col:d=>mixc(INK,CREAM,inkK(d))});}
+  if(v.ok.length)SFX.mark();
+  if(v.short.length){for(const k of v.short){const q=bay.rocks[k];S.rings.push({x:q.x,y:q.y,t:0,r:q.rmax,dash:1,col:d=>mixc([92,100,114],CREAM,d,.9)});}
+    SFX.tick();plog('T',S.ni+1,v.short.length);
+    caption('','Careful: that rock could still catch her. A stroke across all of it is safer.',3);
+    if(S.guide)after(3.05,()=>{if(S.guide&&S.phase==='dusk')guideRefresh();});}}
 cv.addEventListener('pointerdown',penDown);cv.addEventListener('pointermove',penMove);
 addEventListener('pointerup',penUp);addEventListener('pointercancel',penUp);
 addEventListener('keydown',e=>{
