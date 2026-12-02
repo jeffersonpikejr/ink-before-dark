@@ -54,6 +54,13 @@ Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time 
 
 ## Changelog
 
+### v0.18.8 — Ready for TestFlight (2026-12-02)
+The repository side of the first TestFlight build. Nothing changes in play.
+- Live ad unit ids have one slot, `AD_LIVE` in `index.html`. While it is empty the game uses Google's test ids and AdMob's test mode; filling it turns both off. The Release guard now fails an archive whose app id and unit ids disagree (one live, one test) or hold a placeholder, and `test/guard.mjs` covers each case.
+- Build number 1808: the build number is now `VERSION` as one number, so every upload is higher than the last. `test/guard.mjs` checks it, and that `package.json` follows `VERSION`.
+- The title's small print showed "prototype v0.18.1" whatever the version. It now reads the real version, and inside the app drops "the mouse", "M mutes" and "prototype".
+- `store/TESTFLIGHT.md`: the owner's steps from accounts to TestFlight, and what changes at submission. `store/LISTING.md`: the listing copy, age rating answers, privacy label, and the screenshot and preview plan.
+
 ### v0.18.7 — A caution, not a rule (2026-12-02)
 The owner's call: v0.18.4 taught that a stroke must cross a rock edge to edge, and that was wrong. A stroke counts when it turns her, and the margin round every stroke (rule 1) can carry a stroke past a rock it does not span. The flag stays, as advice.
 - A stroke that touches a rock without covering it now gets a dashed pencil ring, a soft tick and "Careful: that rock could still catch her. A stroke across all of it is safer." It used to get a red ring, an error buzz and "Too short to count."

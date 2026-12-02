@@ -1,6 +1,6 @@
 # App Store build — the handoff
 
-_Last updated 2026-12-01, at v0.18.2, with the native audit's release guard and privacy manifest._
+_Last updated 2026-12-02, at v0.18.8: live ad ids have one slot (`AD_LIVE`), the build number follows `VERSION`, and the owner's TestFlight steps are in `store/TESTFLIGHT.md`, the listing in `store/LISTING.md`._
 
 The game is `index.html`. Everything under `ios/` and `native/` only wraps it. **The iOS app now builds and runs in the iOS Simulator** (Xcode 27.2, iOS 27.2 SDK) on an iPhone 18 Pro and an iPad Pro 11-inch. On 2026-11-28 it was driven by hand there for the first time: taps, drawing, rotation, a test ad from start to payout. It has not been on a real device, signed, or submitted. This file says what was proved, what was not, and what is left.
 
@@ -133,9 +133,9 @@ npm run ios
 
 ## Before submission
 
-1. Replace the three test ids: `GADApplicationIdentifier` in `ios/App/App/Info.plist`, and `Ads.ids.rewarded` and `Ads.ids.interstitial` in `index.html`. Set `initializeForTesting:false`. Add the rest of Google's current SKAdNetwork list to `Info.plist` (https://developers.google.com/admob/ios/quick-start). Every Release build and archive prints a **Release guard** warning while a test id is in; an archive with no such warning in its log is the one to submit. A Release build with the self-test still in the bundle fails outright.
+1. Replace the three test ids, in one commit: `GADApplicationIdentifier` in `ios/App/App/Info.plist`, and the two unit ids in `const AD_LIVE` in `index.html` (v0.18.8). Filling `AD_LIVE` also turns AdMob's test mode off; the Release guard fails a build that is live on one side and test on the other. The step-by-step is `store/TESTFLIGHT.md` § 6. Add the rest of Google's current SKAdNetwork list to `Info.plist` (https://developers.google.com/admob/ios/quick-start). Every Release build and archive prints a **Release guard** warning while a test id is in; an archive with no such warning in its log is the one to submit. A Release build with the self-test still in the bundle fails outright.
 2. Update Capacitor to 8.6.3 or later (`npm install @capacitor/core@latest @capacitor/ios@latest @capacitor/cli@latest`, then `npm run sync`, then build): 8.6.3 hardens the app's local file handler, and the lock is at 8.6.2. See finding L-01 in `store/SECURITY_AUDIT.md`, and its list of what else to settle before submission.
-3. Set the version and build number (Xcode, General).
+3. Version 1.0; the build number is `VERSION` as one number (0.18.8 → 1808), set in the project and checked by `test/guard.mjs`. Every upload needs a higher one, so bump `VERSION` first.
 4. Screenshots for iPhone and iPad that show the game in use; a fifteen-second preview that is one dusk and one strike.
 5. Archive. Before uploading, check the binary for file-timestamp calls (finding N-01 in `store/SECURITY_AUDIT.md`): `nm -u <archive>/Products/Applications/App.app/App | grep -E '_(f?stat|lstat|fstatat)$'`. If nothing prints, the File timestamp entry in `ios/App/App/PrivacyInfo.xcprivacy` can come out; if something prints, it stays. Then upload, TestFlight internal, then a public TestFlight link for outside testers (test ads are right for TestFlight).
 6. Submit. Category: Games › Puzzle. **Not** the Kids category.
@@ -173,6 +173,8 @@ npm run ios
 | `scripts/build.mjs` | Copies the game into `www/` for Capacitor |
 | `test/native.mjs`, `test/offline.mjs`, `test/sw.mjs` | Checks that run without Xcode |
 | `scripts/csp.mjs` | The Content-Security-Policy; `npm run build` writes the script's hash into `index.html` |
+| `store/TESTFLIGHT.md` | The owner's checklist from accounts to TestFlight, and what changes at submission |
+| `store/LISTING.md` | The App Store listing: copy, age rating answers, privacy label, screenshot and preview plan |
 | `store/SECURITY_AUDIT.md` | The security audit of 2026-11-28: findings, evidence, what was fixed and what is accepted |
 | `scripts/selftest.mjs`, `scripts/sim-selftest.sh`, `test/selftest.js` | The app testing itself in the Simulator, with screenshots, when nothing can tap it |
 | `ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` | The package versions Xcode resolved. Committed, so every build uses the same ones. It, not `package-lock.json`, decides the native code that ships (N-02): read every change to it. |
