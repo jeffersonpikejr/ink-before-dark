@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YjKpHGyFAzuPahwEzCuYqfVP3oXRi3IHm/OCHtW/3Dg='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HJfjejSTHcEOu4mEgesiJlvpyUWAeigitiahKOt8jTA='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -139,7 +139,7 @@ button.pri{border-width:2px}
   <p class="log" id="logline"></p>
   <p class="links"><a id="bCards" href="#">Tutorial cards: on</a><a id="bReplay" href="#">Replay the tutorial</a><a id="bLog" href="#">Send play log</a></p>
   <p class="links" id="storeRow"><a id="bBoard" href="#">Tonight&rsquo;s leaderboard</a><a id="bNoAds" href="#">Remove ads between charts</a><a id="bRestore" href="#">Restore purchases</a></p>
-  <p class="fine" id="fine">draw with a finger or the mouse &middot; M mutes &middot; prototype v0.18.1</p>
+  <p class="fine" id="fine">draw with a finger or the mouse &middot; M mutes &middot; prototype</p>
 </div>
 <div id="coast"><h2 id="cTitle">The Strait</h2><p id="cBlurb"></p><div id="bays"></div><div class="row"><button id="bBack">Back</button><button id="bPrev"></button><button id="bOther"></button><button id="bSpin">Spin for supplies</button><button id="bWipe">Reset coast</button></div><p id="invLine" style="margin-top:10px"></p></div>
 <div id="wheel"><div id="wWrap"><div id="wPtr"></div><div id="wDisc"></div></div><div id="wSide"><h2>Supplies</h2><p id="wMsg"></p><div class="row"><button class="pri" id="wGo">Watch an ad to spin</button><button id="wClose">Close</button></div><p class="fine2" id="wFine">Ads are a placeholder in this web build. Real rewarded ads arrive with the App Store version. <a href="privacy.html" style="color:inherit">Privacy</a></p><p class="fine2" id="wOpt" style="display:none"><a id="bAdOpt" href="#" style="color:inherit">Ad privacy choices</a></p></div></div>
@@ -153,7 +153,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.18.7';
+const VERSION='0.18.8';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -820,10 +820,15 @@ $('bBoard').onclick=e=>{e.preventDefault();audio();Native.gcShow().then(ok=>{$('
 $('bAdOpt').onclick=e=>{e.preventDefault();if(!Ads.plugin)return;(async()=>{try{if(!Ads.asked)await Ads.consent(false);await Ads.plugin.showPrivacyOptionsForm();Ads.mayAsk=false;await Ads.consent(false);}catch(_){}})();};
 // Ads. One interface for the whole game. On the web it is a five-second placeholder and no interstitials;
 // inside the App Store build (Capacitor + @capacitor-community/admob) the same calls show real ads.
-// The unit ids below are Google's public TEST ids. Real ids go in before submission, never before.
+// Ad unit ids. AD_LIVE is empty until submission: while it is, the game uses Google's public TEST ids, initialises AdMob in
+// test mode, and the Release guard warns. To go live, paste both real unit ids into AD_LIVE and the real app id into
+// GADApplicationIdentifier in ios/App/App/Info.plist, in the same commit (the guard fails a Release build that mixes them).
+const AD_TEST={rewarded:'ca-app-pub-3940256099942544/1712485313',interstitial:'ca-app-pub-3940256099942544/4411468910'};
+const AD_LIVE={rewarded:'',interstitial:''};
+const AD_IS_LIVE=!!(AD_LIVE.rewarded&&AD_LIVE.interstitial);
 const Ads={
   get native(){return Native.on;},privacyOpt:false,
-  ids:{rewarded:'ca-app-pub-3940256099942544/1712485313',interstitial:'ca-app-pub-3940256099942544/4411468910'},
+  ids:AD_IS_LIVE?AD_LIVE:AD_TEST,
   ready:false,mayAsk:false,asked:false,chartsSince:0,
   get plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob;},
   get off(){return!!META.noAds;},
@@ -838,7 +843,7 @@ const Ads={
   async init(ms){if(!this.native||!this.plugin)return false;
     if(!this.mayAsk){try{await this.consent(true,ms);}catch(e){this.mayAsk=false;}}
     if(!this.mayAsk)return false;
-    if(!this.ready){try{await this.within(this.plugin.initialize({initializeForTesting:true,maxAdContentRating:'ParentalGuidance'}),ms||9000);this.ready=true;}catch(e){}}
+    if(!this.ready){try{await this.within(this.plugin.initialize({initializeForTesting:!AD_IS_LIVE,maxAdContentRating:'ParentalGuidance'}),ms||9000);this.ready=true;}catch(e){}}
     return this.ready;},
   // tracking consent is asked once, after the first finished chart, never at launch; nothing depends on the answer
   async askTracking(){if(!this.native||!this.plugin||META.askedATT)return;META.askedATT=true;saveMeta();try{await this.plugin.requestTrackingAuthorization();}catch(e){}},
@@ -1618,7 +1623,7 @@ if(Ads.native){const f=$('wFine');if(f)f.innerHTML='Watching is always your choi
 if('serviceWorker' in navigator&&!Ads.native&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('bLog').onclick=e=>{e.preventDefault();sendLog();};
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>1800000){META.sessions=(META.sessions||0)+1;plog('S');}});
-loadMeta().then(()=>{META.sessions=(META.sessions||0)+1;plog('S');muted=!!META.muted;const k=dayKey();if(META.daily[k])$('fine').textContent='tonight’s bay, first try: home '+META.daily[k].home+'/3 · M mutes · prototype v'+VERSION;devMark();showLog();cardsLine();Native.boot();});
+loadMeta().then(()=>{META.sessions=(META.sessions||0)+1;plog('S');muted=!!META.muted;const k=dayKey();$('fine').textContent=(META.daily[k]?'tonight’s bay, first try: home '+META.daily[k].home+'/3 · ':Native.on?'':'draw with a finger or the mouse · ')+(Native.on?'v':'M mutes · prototype v')+VERSION;devMark();showLog();cardsLine();Native.boot();});
 requestAnimationFrame(frame);
 </script>
 </body>

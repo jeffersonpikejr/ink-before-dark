@@ -1,6 +1,6 @@
 {
   "name": "ink-before-dark",
-  "version": "0.18.7",
+  "version": "0.18.8",
   "private": true,
   "description": "Ink Before Dark: the web game is index.html; this file only exists to wrap it for the App Store.",
   "scripts": {
