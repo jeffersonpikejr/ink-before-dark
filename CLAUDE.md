@@ -40,6 +40,7 @@ Public repo `jeffersonpikejr/ink-before-dark`, GitHub Pages from `main` root: ht
 ## Testing
 - `npm test` runs everything below plus the card, native, offline and service-worker checks, and rebuilds `www/` first (which also brings the Content-Security-Policy hash up to date).
 - `node test/charts.mjs` must report 0 failing charts after any change to the generator, pilot or `CFG`; if it does not, re-pick that coast's seeds.
+- `node test/strokes.mjs` holds the stroke answer and the ink's colour: a stroke on a rock in sight is always answered at pen-up, a rock out of sight never is, and ink is fainter than 2:1 on the paper for at most half a second of dusk. Run it after any change to `strokeVerdict`, `rockSeen`, `MARK_TOL`, `inkK` or the dusk timing in `CFG`.
 - `node test/bench.mjs` (400 bays, ~40 s) after any change to the pilot, the generator or `CFG`. It prints FAIL when the middle bot is outside 40–70%; at v0.5 it read 71%. Do not edit the thresholds to turn it green.
 - When the Browser pane is hidden, animation frames do not fire. Use `IBD.pause(); IBD.still(); IBD.start(seed)` and drive time with `IBD.step(seconds)`; draw through the real handlers with `IBD.pen([[x,y],…])` or the drag tool. A screenshot can lag one paint behind a script: wait two seconds first.
 - Save hygiene: tests write `ibd_save` in that browser's localStorage. Remove it when done so the title does not show a test result as tonight's.
