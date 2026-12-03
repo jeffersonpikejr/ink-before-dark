@@ -32,8 +32,8 @@ Every coast is ten charts and follows the same shape, so a player always knows w
 |---|---|---|---|---|---|---|
 | 1 | **The Strait** | Rocks, headlands, islands | Strike through rocks on her course; touch land that juts out to flag it. | — | new lamps | ✅ live |
 | 2 | **The River Mouths** | **The set**: a current | She is carried off her line, so what lies beside the course matters and strokes go up-current. | headlands · islands | new lamps | ✅ live |
-| 3 | **The River** | **The channel**: one winding river with islets and forks, sailed end to end | The straight course cuts every bend; a stroke too wide closes the channel; islets make her choose a side. | spurs · islets | the river against her · barges at anchor | ✅ live |
-| 4 | **The Drying Shore** | **The tide's height**: rocks drawn dashed are covered on some nights and bare on others | A mark that saves her tonight sends her the long way round tomorrow; a second ink (a dashed stroke she ignores at high water) is earned here. | current · headlands / river channel | half tide · low water | ✅ live (first build) |
+| 3 | **The River** | **The channel**: one winding river with islets and forks, sailed end to end | The straight course cuts every bend; a stroke too wide closes the channel; islets make her choose a side. | spurs · islets | the river against her · barges adrift | ✅ live (barges adrift v0.19) |
+| 4 | **The Lighthouse** | **The beam**: one lighthouse on the shore, its beam turning about seven and a half times while you draw | You see the bay only where the beam lights it (and for a moment after it passes), so you chart a slice at a time and fast. Replaced the Drying Shore on the owner's word, 2026-12-03; drying rocks still appear on later coasts. | current · headlands | the current · a new trio of lamps, never bunched in one corner | ✅ live v0.19 (first build) |
 | 5 | **The Low Cloud** | **Cloud** banks that cross the bay on the wind while you draw | Nothing stays hidden: wait and the cloud passes, but the light is going. The choice is when to look and when to draw. | drying rocks · current / islets | a fourth bank · a fifth | ✅ rebuilt v0.15 |
 | 6 | **The Delta** | **Bars**: sand that closes a channel as the tide falls | The order she visits lamps decides which channels are still open; ink can hold her back from a channel that will shut behind her. | river forks · current / drying rocks | an earlier ebb · two bars | ✅ live (first build) |
 | 7 | **The Ice** | **Bergs** that drift down the wind all night, one way, then ground | You ink where the ice is going, not where it lies: the dotted track has a tick for each quarter of the tide, and you judge when she gets there. | current · cloud | each berg is set adrift to lie across a different night's best course | ✅ rebuilt v0.15 |
@@ -104,7 +104,7 @@ Avoided on purpose: lives or energy timers, countdown pressure, streak-loss warn
 
 All seven are playable and every chart passes `node test/charts.mjs`. They are first builds: the rules work and are fair by simulation, but none has been played by a person. Where the build is simpler than the plan above, it says so here.
 
-- **4 The Drying Shore.** Built as planned, except the tide only falls (more rocks bare each night) and there is no dashed pen stroke yet.
+- **4 The Drying Shore.** Built as planned, except the tide only falls (more rocks bare each night) and there is no dashed pen stroke yet. Replaced by **The Lighthouse** in v0.19; drying rocks live on in coasts 5, 8 and 10.
 - **5 The Fog Banks.** Built as planned.
 - **6 The Delta.** Bars close by *order* (after a numbered lamp), not by the clock. No true branching channels yet; it uses river-mouth bays.
 - **7 The Ice** and **9 The Roads.** Floes go to and fro; ships keep one heading. A strike costs time and teaches her nothing, so the player's tools are keeping her off the lane or changing her timing with a detour.

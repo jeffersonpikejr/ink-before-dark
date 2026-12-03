@@ -6,7 +6,7 @@ A single-file browser game with one verb: **draw**. You get twenty seconds of fa
 
 Your chart doesn't have to be true. It has to bring her home.
 
-**Status:** v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
+**Status:** v0.19.0 (2026-12-03): barges adrift, a lighthouse coast in place of the Drying Shore, thicker and more varied cloud. v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
 
 **▶ Play in your browser: https://jeffersonpikejr.github.io/ink-before-dark/** — on an iPad or iPhone, Share → Add to Home Screen runs it full-screen.
 
@@ -53,6 +53,14 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.19.0 — Moving water, turning light (2026-12-03)
+The owner's asks after playing. Coast 4 changes completely; the River and the Low Cloud change in how they look and play; no rule the pilot sails by changes.
+- **Coast 4 is now the Lighthouse.** A lighthouse stands on the top shore and its beam turns once every three seconds, about seven and a half turns before the light is gone. At dusk you see the bay only where the beam is and, fading, just behind it; the rest shows the plain shore she already knows. Ten new bays, each picked so that a blank chart loses all three nights, a perfect one wins all three, and no night's three lamps sit bunched together (every night's shortest course is at least ten seconds). The old Drying Shore's bay 1, night 3 had all its lamps in one corner and nothing to do; that cannot happen on this coast. Drying rocks still appear on later coasts. A save's lamps on coast 4 carry over to the new bays.
+- **Barges drift.** On the River's third night each barge goes straight across the river, bank to bank and back, at a steady pace from the moment she casts off, timed so that it is on her best course when she gets there. At dusk you see where it lies, the line it drifts along and (faint) where it is as the night goes. A barge is no longer a rock under the chart: ink where it will be. Its strike costs the same as a rock. The card is now "Barges adrift". Rocks and lamps on every River bay are unchanged.
+- **More cloud, of every thickness.** The cloud coast's dusks now have 9 to 13 banks a night instead of 3 to 5, each with its own thickness: some you can read through, some you squint through, most you cannot. Banks have soft edges and darken where they overlap. A rock answers your stroke only where the cloud over it is thin. The original banks keep their places; the new ones come from a stream of their own, so no rock, berg or ship moves.
+- **Ink on top.** Your strokes now draw above everything the bay shows (bare rocks, ice, barges, sand), and cloud now lies over the rocks you have hatched as well as the islands. Only your strokes and the lamps show through cloud.
+- `test/cards.mjs` expects the lighthouse card on coast 4. Charts, cards, native, offline, service worker, guard and bench all pass.
 
 ### v0.18.7 — A caution, not a rule (2026-12-02)
 The owner's call: v0.18.4 taught that a stroke must cross a rock edge to edge, and that was wrong. A stroke counts when it turns her, and the margin round every stroke (rule 1) can carry a stroke past a rock it does not span. The flag stays, as advice.
