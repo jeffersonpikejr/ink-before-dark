@@ -41,7 +41,7 @@ ok(new Set(fb.seq).size===fb.seq.length,'a card was shown twice: '+fb.seq);
 const sbay=T.secondBay();ok(!sbay.guide,'the second bay is guided');ok(!sbay.seq.some(id=>['dusk','draw','night','again','ink'].includes(id)),'second bay repeated '+sbay.seq);
 // what each coast's first chart introduces, to a player who has seen everything before it
 T.reset();for(const id of['dusk','draw','ink','night','wreck','tide','again','guided','lamps','marks'])T.meta().cards.seen[id]=1;
-const want=[[1,0,0,'current'],[2,0,0,'river'],[2,0,2,'barges'],[3,0,0,'beam'],[4,0,0,'cloud'],[5,0,0,'bars'],[6,0,0,'ice'],[7,0,0,'decoy'],[8,0,0,'lanes'],[9,0,0,'six']];
+const want=[[1,0,0,'current'],[2,0,0,'river'],[2,0,2,'barges'],[3,0,0,'beam'],[4,0,0,'cloud'],[5,0,0,'ice'],[6,0,0,'winter'],[7,0,0,'pirates'],[8,0,0,'lanes'],[9,0,0,'six']];
 for(const [co,L,ni,id] of want){const got=T.encounter(co,L,ni);ok(got[0]===id||(ni>0&&got.includes(id)),'coast '+(co+1)+' night '+(ni+1)+' offers '+got+' not '+id);}
 // an old save: played before the cards existed
 store.ibd_save=JSON.stringify({schema:1,muted:false,bays:14,nightsHome:22,nights:40,daily:{'2026-11-18':{home:2,strikes:3}},coast:{bays:[{lamps:3,dry:false,tries:2}]},coast2:{bays:[{lamps:2,dry:false,tries:1}]},inv:{ink:1,light:0,tide:0}});

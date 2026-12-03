@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+p8EBx6/9ApsgCeUraizOG/C/T1OTDED9UhW13x6yBY='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZYidVdt+ui/CrpQOa0qIZ10FV3/2iYg4vvf/JJHFmhQ='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -179,11 +179,12 @@ function coastDiff(i,co){const t=i/9,L=(a,b)=>a+(b-a)*t;
     const mid=i>=3&&i<7,late=i>=7;let f=1;
     if(co===3){d.beam=true;if((mid&&i%2)||late){d.cur=L(8,13);f++;}}
     if(co===4){d.fog=true;if(mid||late){d.dry=2;f++;}if(late){d.cur=10;f++;}}
-    if(co===5){d.river=true;d.bars=Math.round(L(2,4));if(mid||late){d.cur=L(8,13);f++;}if(late){d.dry=2;f++;}}
-    if(co===6){d.floes=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.fog=true;f++;}}
-    if(co===7){d.decoy=true;if(mid){if(i%2)d.fog=true;else d.dry=2;f++;}if(late){d.fog=true;d.dry=2;f+=2;}}
-    if(co===8){d.ships=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.bars=2;f++;}}
-    if(co===9){d.six=true;d.cur=L(6,10);d.dry=2;d.decoy=true;d.fog=i>=4;d.floes=i>=6?1:0;d.ships=i>=8?2:0;d.ink*=1.75;d.floor*=1.75;f=3;}
+    if(co===5){d.floes=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.fog=true;f++;}}
+    // winter: ice, and a short day. The sun is down early and the dusk is quick, shorter again each night of the three.
+    if(co===6){d.floes=Math.round(L(1,3));d.winter=L(14,11);f++;if(mid||late){d.cur=L(7,10);f++;}}
+    if(co===7){d.pirates=1;if(mid){if(i%2)d.fog=true;else d.dry=2;f++;}if(late){d.fog=true;d.dry=2;f+=2;}}
+    if(co===8){d.ships=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.dry=2;f++;}}
+    if(co===9){d.six=true;d.cur=L(6,10);d.dry=2;d.pirates=1;d.fog=i>=4;d.floes=i>=6?1:0;d.ships=i>=8?2:0;d.winter=i>=9?16:0;d.ink*=1.75;d.floor*=1.75;f=3;}
     d.floor+=70*(f-1);d.pad+=.3*(f-1)+.2;return d;}
   return{cur:0,river:false,leg:L(.5,1),minR:Math.round(L(7,12)),maxR:Math.round(L(10,22)),ex0:1,ex1:Math.round(L(1,4)),ink:L(1.6,1.15),pad:L(.6,.2),cap:true,isl:i<2?0:i<6?1:2,floor:L(700,660)};}
 const FLOOR_K=[1,.8,.7];function bottle(bay,ni){return Math.max(bay.sumW*CFG.RATION[ni]*bay.inkMul,bay.inkFloor*FLOOR_K[ni]);}
@@ -438,17 +439,28 @@ function tryBay(seed){
       const x0=P.x+nx*e0,y0=P.y+ny*e0,x1=P.x+nx*e1,y1=P.y+ny*e1;
       if(nodes.some(n=>segDist(n.x,n.y,x0,y0,x1,y1)<a+22))continue;
       barges.push({x0,y0,x1,y1,L,v,a,b,ang:Math.atan2(uy,ux),from:2});break;}}}
+  // pirates: a ship at anchor in the bay, watching a circle of water. Sail into it and they give chase. It is placed to watch at least one
+  // night's best course, never a lamp or her start, and so that keeping out of its sight still makes the tide on every night.
+  const pirates=[];if(DIFF.pirates){const PR=118,inC=(x,y,P)=>Math.hypot(x-P.x,y-P.y)<P.R+CLR_P;
+    for(let t=0;t<300&&pirates.length<DIFF.pirates;t++){const x=q2(110,W-110),y=q2(120,H-100);if(!wetR(x,y,18))continue;const P={x,y,R:PR};
+      if(nodes.some(n=>Math.hypot(n.x-x,n.y-y)<PR+40)||pirates.some(o=>Math.hypot(o.x-x,o.y-y)<2*PR))continue;
+      if(!courses.some(C=>C.some(q=>Math.hypot(q.x-x,q.y-y)<PR*.7)))continue;
+      let fair=true;for(let ni=0;ni<3&&fair;ni++){const hd=hardBy[ni].slice();for(let i=0;i<NC;i++)if(inC((i%GW)*CELL+CELL/2,((i/GW)|0)*CELL+CELL/2,P))hd[i]=1;
+        const T=tours[ni],slow=nightCur[ni]?1+nightCur[ni].mag/CFG.V*1.25:1;let at=T.start,dd=0;for(const st of T.stops){if(!route(hd,null,cellAt(at.x,at.y),cellAt(st.x,st.y))){fair=false;break;}dd+=pathLen(planPath(hd,null,at,st));at=st;}
+        if(fair&&dd/CFG.V*slow>T.limit-1.2)fair=false;}
+      if(fair)pirates.push({x,y,R:PR,sp:CFG.V*.84});}
+    if(pirates.length<DIFF.pirates)return null;}
   // the lighthouse: on the top shore, its beam turning all dusk. Its place comes from a stream of its own, so no rock moves for it.
   let beam=null;if(DIFF.beam){const R4=mulberry32((seed^0x1e7a4c55)>>>0),bx=430+140*R4();beam={x:bx,y:Math.max(16,topC(bx)-18),ph:R4()*6.2832};
     if(tours.some(T=>T.best<10))return null;} // three lamps bunched in one corner leave nothing to chart
   const sumW=rocks.reduce((a,q)=>a+2*q.r,0);
-  return{beam,barges,topC,leftC,rightC,isLand,lamps,starts,rocks,rockCells,solid,rid,hard,tours,sumW,inkMul:DIFF.ink,inkFloor:DIFF.floor,isles,shore,topB,leftB,rightB,piece,pieceCells,rx,cur:curV,nightCur,clouds,decoys,bergs,lanes,courses,wind,six:!!DIFF.six,botC,botB,winding:!!DIFF.winding,hdg0:DIFF.winding?0:-Math.PI/2};}
+  return{pirates,beam,barges,winter:DIFF.winter||0,topC,leftC,rightC,isLand,lamps,starts,rocks,rockCells,solid,rid,hard,tours,sumW,inkMul:DIFF.ink,inkFloor:DIFF.floor,isles,shore,topB,leftB,rightB,piece,pieceCells,rx,cur:curV,nightCur,clouds,decoys,bergs,lanes,courses,wind,six:!!DIFF.six,botC,botB,winding:!!DIFF.winding,hdg0:DIFF.winding?0:-Math.PI/2};}
 
 /* ---------- the chart (what you drew, and what the bay added in red) ---------- */
-function newChart(bay){const c={ink:0,spent:0,strokes:[],marks:new Set(),inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),bay:bay||null};
+function newChart(bay){const c={ink:0,spent:0,strokes:[],marks:new Set(),inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),pw:new Set(),bay:bay||null};
   if(bay){c.known.set(bay.shore);c.knownHard=dilate(c.known);} // she knows the plain shore; not the headlands, spits and islands that jut out from it
   return c;}
-function cloneChart(c){return{ink:c.ink,spent:c.spent,strokes:c.strokes.slice(),marks:new Set(c.marks),inkNear:c.inkNear.slice(),known:c.known.slice(),knownHard:c.knownHard.slice(),reds:new Set(c.reds),scars:c.scars.slice(),shown:new Set(c.shown),lanes:new Set(c.lanes),lanesRed:new Set(c.lanesRed),bay:c.bay};}
+function cloneChart(c){return{ink:c.ink,spent:c.spent,strokes:c.strokes.slice(),marks:new Set(c.marks),inkNear:c.inkNear.slice(),known:c.known.slice(),knownHard:c.knownHard.slice(),reds:new Set(c.reds),scars:c.scars.slice(),shown:new Set(c.shown),lanes:new Set(c.lanes),lanesRed:new Set(c.lanesRed),pw:new Set(c.pw||[]),bay:c.bay};}
 function flagLand(c,id){if(!id||c.shown.has(id))return false;c.shown.add(id);for(const i of c.bay.pieceCells[id])c.known[i]=1;c.knownHard=dilate(c.known);return true;}
 function inkStamp(c,x,y){if(c.bay){const id=c.bay.piece[cellAt(x,y)];if(id&&!c.shown.has(id))flagLand(c,id);}const R=CFG.CLR,gx0=Math.max(0,((x-R)/CELL)|0),gx1=Math.min(GW-1,((x+R)/CELL)|0),gy0=Math.max(0,((y-R)/CELL)|0),gy1=Math.min(GH-1,((y+R)/CELL)|0);
   for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){const cx=gx*CELL+CELL/2-x,cy=gy*CELL+CELL/2-y;if(cx*cx+cy*cy<=R*R)c.inkNear[gy*GW+gx]=1;}}
@@ -487,6 +499,7 @@ function rocksMarked(bay,c){let m=0;bay.rockCells.forEach((cells,k)=>{if(c.reds.
 /* ---------- one night: the pilot sails exactly what the chart says ---------- */
 const cloudX=(f,t)=>((f.x0+f.sp*t)%CSPAN+CSPAN)%CSPAN-160;
 const LOBE_SOLID=.55;
+const CLR_P=10; // a warned pilot keeps this far outside the pirates' circle as well
 // The lighthouse beam turns once every BEAM_T seconds of dusk (about seven and a half turns before the light is gone). What it lights shows
 // at full strength and fades over the next BEAM_TRAIL radians of its turn; the rest of the bay shows only the plain shore.
 const BEAM_T=3,BEAM_HW=.13,BEAM_TRAIL=1.25,beamAng=(b,t)=>b.ph+6.2832*t/BEAM_T;
@@ -511,7 +524,10 @@ function nightNew(bay,chart,ni){const tour=bay.tours[ni];
   const stops=[];tour.stops.forEach((L,k)=>{for(const F of bay.decoys[ni])if(F.stop===k&&!chart.inkNear[cellAt(F.x,F.y)])stops.push({x:F.x,y:F.y,px:F.px,py:F.py,false:true});stops.push(L);});
   // a lane your ink touches is on her chart: she will give way to its ships
   bay.lanes.forEach((L,k)=>{if(ni>=L.from&&!chart.lanes.has(k)&&laneInked(chart,L))chart.lanes.add(k);});
-  const N={ni,pos:{x:tour.start.x,y:tour.start.y},hdg:bay.hdg0!=null?bay.hdg0:-Math.PI/2,stop:0,stops,lamps:0,need:tour.stops.length,imm:[],immL:[],immB:[],path:null,pi:1,t:0,limit:tour.limit,
+  // a pirate ship your ink touches is on her chart: she keeps out of its sight from then on
+  (bay.pirates||[]).forEach((P,k)=>{if(chart.pw.has(k)||!pirateInked(chart,P))return;chart.pw.add(k);
+    for(let i=0;i<NC;i++)if(Math.hypot((i%GW)*CELL+CELL/2-P.x,((i/GW)|0)*CELL+CELL/2-P.y)<P.R+CLR_P)chart.known[i]=1;chart.knownHard=dilate(chart.known);});
+  const N={pir:(bay.pirates||[]).map(P=>({x:P.x,y:P.y,m:0})),ni,pos:{x:tour.start.x,y:tour.start.y},hdg:bay.hdg0!=null?bay.hdg0:-Math.PI/2,stop:0,stops,lamps:0,need:tour.stops.length,imm:[],immL:[],immB:[],path:null,pi:1,t:0,limit:tour.limit,
     strikes:0,stun:0,done:false,made:false,track:[{x:tour.start.x,y:tour.start.y}],hits:[],events:[],lit:[]};
   replan(N,chart);return N;}
 function replan(N,chart){const tgt=N.stops[N.stop];
@@ -521,6 +537,7 @@ function replan(N,chart){const tgt=N.stops[N.stop];
 function nightStep(N,bay,chart,dt){
   if(N.done)return;
   N.t+=dt;
+  if(N.pir&&N.pir.length&&pirateStep(N,bay,dt))return;
   if(N.t>=N.limit){N.done=true;N.made=false;N.events.push({k:'late'});return;}
   if(N.stun>0){N.stun-=dt;if(N.stun<=0)replan(N,chart);return;}
   let move=CFG.V*dt,guard=0;
@@ -554,6 +571,17 @@ function nightStep(N,bay,chart,dt){
     const last=N.track[N.track.length-1];if(Math.hypot(nx-last.x,ny-last.y)>=5)N.track.push({x:nx,y:ny});
     if(step>=d-1e-6){N.pi++;if(N.pi>=N.path.length)arrive(N,chart);}
   }}
+// Pirates: at anchor until she comes within their circle, then they give chase a little slower than she sails. They give up once she is
+// well clear of their water, and go home after they catch her (a catch costs what a strike costs). They sail round land and rocks.
+function pirateInked(c,P){for(let a=0;a<8;a++)if(c.inkNear[cellAt(P.x+Math.cos(a*.785)*8,P.y+Math.sin(a*.785)*8)])return true;return!!c.inkNear[cellAt(P.x,P.y)];}
+function pirateMove(bay,q,tx,ty,d){const a0=Math.atan2(ty-q.y,tx-q.x);for(const da of [0,.5,-.5,1,-1,1.6,-1.6]){const nx=q.x+Math.cos(a0+da)*d,ny=q.y+Math.sin(a0+da)*d;if(nx>4&&ny>4&&nx<W-4&&ny<H-4&&!bay.solid[cellAt(nx,ny)]){q.x=nx;q.y=ny;q.h=a0+da;return;}}}
+function pirateStep(N,bay,dt){for(let k=0;k<N.pir.length;k++){const q=N.pir[k],P=bay.pirates[k],d=P.sp*dt;
+    if(q.m===0){if(Math.hypot(N.pos.x-P.x,N.pos.y-P.y)<P.R){q.m=1;N.events.push({k:'pirates'});}}
+    else if(q.m===1){pirateMove(bay,q,N.pos.x,N.pos.y,d);
+      if(Math.hypot(q.x-N.pos.x,q.y-N.pos.y)<14){q.m=2;N.strikes++;N.stun=CFG.STRIKE_T;N.hits.push({x:N.pos.x,y:N.pos.y,rock:null,mover:k,pirate:k,ti:N.track.length-1});N.events.push({k:'strike',x:N.pos.x,y:N.pos.y,mover:true,pirate:k,t:N.t,hdg:N.hdg});return true;}
+      if(Math.hypot(N.pos.x-P.x,N.pos.y-P.y)>P.R*1.9)q.m=2;}
+    else if(q.m===2){if(Math.hypot(q.x-P.x,q.y-P.y)<4){q.m=3;q.x=P.x;q.y=P.y;}else pirateMove(bay,q,P.x,P.y,Math.min(d,Math.hypot(q.x-P.x,q.y-P.y)));}}
+  return false;}
 function arrive(N,chart){const st=N.stops[N.stop];
   if(st.false){N.events.push({k:'false',x:st.x,y:st.y});N.stun=2.2;N.falses=(N.falses||0)+1;N.stop++;return;}
   N.lit.push(st);N.lamps++;N.events.push({k:'lamp',i:N.stop});N.stop++;
@@ -571,6 +599,7 @@ function laneMark(bay,c,k,ni){const L=bay.lanes[k],C=bay.courses[ni],n=LANE_TRAC
 function botSlash(bay,c,ni){const S0=bay.tours[ni].start,L=bay.tours[ni].stops;
   bay.lanes.forEach((Ln,k)=>{if(ni>=Ln.from&&!c.lanes.has(k)&&!laneInked(c,Ln))laneMark(bay,c,k,ni);});
   for(const F of bay.decoys[ni])botLine(c,F.x-4,F.y,F.x+4,F.y);
+  for(const P of bay.pirates||[])if(!pirateInked(c,P))botLine(c,P.x-4,P.y,P.x+4,P.y);
   const legs=L.map((p,k)=>[k?L[k-1]:S0,p]);const done=new Set();
   for(const [a,b] of legs){const ux=b.x-a.x,uy=b.y-a.y,n=Math.hypot(ux,uy)||1,dx=ux/n,dy=uy/n,px=-dy,py=dx;
     // shore across the leg: a stroke across her course, long enough to carry her round the nearer end of it
@@ -586,6 +615,7 @@ function botOmni(bay,c,ni){for(const F of bay.decoys[ni])botLine(c,F.x-4,F.y,F.x
     if(hit.lane!=null){if(!laneMark(bay,c,hit.lane,ni))break;continue;}
     if(hit.berg!=null){ // a stroke across her course where the ice will be when she gets there, wide enough to carry her round it
       const b=bay.bergs[hit.berg],q=bergPos(b,hit.t+.4),dx=Math.cos(hit.hdg),dy=Math.sin(hit.hdg),h=b.r+10+g*4;if(!botLine(c,q.x+dy*h,q.y-dx*h,q.x-dy*h,q.y+dx*h))break;continue;}
+    if(hit.pirate!=null){const P=bay.pirates[hit.pirate];if(!botLine(c,P.x-4,P.y,P.x+4,P.y))break;continue;}
     if(hit.barge!=null){ // a short stroke across her course where the barge will be, so she passes on the far side of it
       const gb=bay.barges[hit.barge],q=bargePos(gb,hit.t+.3),dx=Math.cos(hit.hdg),dy=Math.sin(hit.hdg),h=gb.b+8+g*4;if(!botLine(c,q.x+dy*h,q.y-dx*h,q.x-dy*h,q.y+dx*h))break;continue;}
     if(hit.mover){const dx=Math.cos(hit.hdg),dy=Math.sin(hit.hdg),ex=hit.x-dx*(26+g*3),ey=hit.y-dy*(26+g*3),sg=g%2?1:-1;if(!botLine(c,ex-dy*30*sg-dy*8,ey+dx*30*sg+dx*8,ex+dy*14*sg,ey-dx*14*sg))break;continue;}
@@ -693,7 +723,7 @@ async function loadMeta(){let raw=await Store.get(SAVE_KEY);
   const kept=await Native.vaultGet();if(kept){let a=null,b=null;try{a=raw?JSON.parse(raw):null;}catch(e){}try{b=JSON.parse(kept);}catch(e){}if(b&&typeof b==='object'&&b.schema===SCHEMA&&(!a||typeof a!=='object'||sNum(b.stamp,0,9e15,0)>sNum(a.stamp,0,9e15,0)))raw=kept;}
   if(!raw)return;try{const m=JSON.parse(raw);if(m&&typeof m==='object'&&!Array.isArray(m)&&m.schema===SCHEMA){META=cleanSave(m);
     // a save from before v0.16 has no cards: credit its player with what they have already met
-    if(!(m.cards&&typeof m.cards==='object')&&(META.nights>0||META.bays>0)){const sn=META.cards.seen,FEAT=[null,'current','river','drying','cloud','bars','ice','decoy','lanes','six'];
+    if(!(m.cards&&typeof m.cards==='object')&&(META.nights>0||META.bays>0)){const sn=META.cards.seen,FEAT=[null,'current','river',null,'cloud',null,null,null,'lanes','six'];
       for(const id of['dusk','draw','ink','night','wreck','tide','again','guided'])sn[id]=1;
       FEAT.forEach((f,i)=>{if(META[SKEY(i)].bays.length){sn.lamps=1;sn.marks=1;if(f)sn[f]=1;if(f==='river')sn.barges=1;}});
       if(Object.keys(META.daily).length)sn.log=1;if(META.inv.ink||META.inv.light||META.inv.tide)sn.supplies=1;}
@@ -749,9 +779,9 @@ const COASTS=[{name:'The Strait',seeds:[874466113,654379450,74939381,3846542944,
   {name:'The River',seeds:[2368863991,1879055496,2670285033,309098165,1088772963,1146190868,1892310428,3859646094,1681938303,3329219280],blurb:'Upriver, west to east, port by port, round islets and through forks. The first night is still water; the second, the river runs against her; the third, unlit barges drift from bank to bank.',need:12},
   {name:'The Lighthouse',seeds:[2724059482,2724035427,364519,405038,445525,2724126799,1150884961,2301279950,1150833043,2723178923],blurb:'One beam sweeps the bay while you draw, round and round. You see only what it lights.',need:12},
   {name:'The Low Cloud',seeds:[285103042,2642279177,1867827259,2340858135,1704893358,4062069493,1118185012,3228987523,2294047965,360267537],blurb:'Cloud crosses the bay while you draw and hides what lies under it. Wait and it passes. The light does not wait.',need:12},
-  {name:'The Delta',seeds:[241355653,21268990,3703240979,3767093911,3116532633,2862890732,678022119,2325303096,91313773,1492221126],blurb:'Sand closes behind her: each bar shuts once she has made the lamp numbered on it.',need:12},
   {name:'The Ice',seeds:[2319282780,645990571,2890425654,1499860893,3849636644,1901458089,4149728330,2232725521,806770947,2800431842],blurb:'Bergs drift down the wind all night. Ink where the ice is going, not where it lies.',need:12},
-  {name:'The Wreckers\u2019 Coast',seeds:[1003116767,2687963715,1856987089,3773989898,270252139,1943544348,1124122461,2514687222,3837577687,3347769192],blurb:'Some lights have no harbour under them. Touch one with ink, or she steers for it.',need:12},
+  {name:'The Short Days',seeds:[4066468903,3348523589,263656065,2249252476,3037377799,15650068,2954138484,2443922660,716388090,2150486753],blurb:'Winter. The sun is down early and the dusk goes in a breath, shorter each night, and the ice is still about.',need:12},
+  {name:'The Pirate Coast',seeds:[1003116767,2687963715,1856987089,3773989898,270252139,1943544348,1124122461,2514687222,3837577687,3347769192],blurb:'Pirates lie at anchor in the bay. Sail into their sight and they give chase; touch their ship with ink and she keeps clear.',need:12},
   {name:'The Roads',seeds:[3303792209,3507101253,2721094596,2674019283,1867224274,2087310937,3128425719,3943767719,462999430,3340281754],blurb:'Ships run harbour to harbour all night, without lights. Trace a ship\u2019s length of a lane and she gives way to them; leave it off and she crosses blind.',need:12},
   {name:'The Long Passage',seeds:[1797074689,1576988026,963992719,474184224,3222087885,307239590,2368217563,2860291579,1952339449,1732252786],blurb:'Six lamps a night, one bottle, and everything the nine coasts before it have taught.',need:12}];
 const SKEY=i=>i?'coast'+(i+1):'coast';
@@ -971,6 +1001,7 @@ function startDawn(){
   let line2='<br><i>'+(found?'She found '+rocks+' you left off. ':(N.made?'':'She struck nothing; your ink sent her the long way round. '))+tally+'</i>';
   if(N.falses)line2+='<br>She steered for '+(N.falses===1?'a false light':num(N.falses)+' false lights')+' you did not strike out.';
   if(N.hits.some(h=>h.berg!=null))line2+='<br>Ice met her in the dark. It had drifted since dusk.';
+  if(N.hits.some(h=>h.pirate!=null))line2+='<br>Pirates ran her down. Touch their ship with ink and she keeps out of their sight.';
   if(N.hits.some(h=>h.barge!=null))line2+='<br>A barge met her in the dark. It had drifted on across the river.';
   if(N.hits.some(h=>h.lane!=null))line2+='<br>A ship crossed her bows. Its lane is on the chart now, in red.';
   if(!N.made&&!S.toldTip&&S.ni<2){S.toldTip=true;line2+='<br>A stroke across her course is enough. She keeps clear of your ink.';}
@@ -1209,6 +1240,25 @@ function vBeam(c,t){const d=.03,L=[200,vShoreY(200)-4],th=-.4+6.2832*t/3,R=[[110
   c.save();c.translate(L[0],L[1]);c.fillStyle='#ffe9a8';c.strokeStyle=vInkCol(d);c.lineWidth=1.6;c.beginPath();c.moveTo(-5,4);c.lineTo(-3.5,-16);c.lineTo(3.5,-16);c.lineTo(5,4);c.closePath();c.fill();c.stroke();c.restore();
   vLamp(c,d,350,64,1,{pier:[350,vShoreY(350)],nx:-24,ny:6});vBoat(c,d,40,226,-.6);
   vPenK(c,d,t,[[.4,96,118,1],[1.9,96,118,1],[2.2,98,130,0],[2.9,122,170,0],[3.2,250,150,1],[4.3,290,136,1],[4.6,292,146,0],[5.3,316,186,0],[5.7,326,176,1]]);}
+// winter: the light goes in a few seconds, and snow is falling
+function vWinter(c,t){const u=t%4.3,d=.97*vz(u,.4,3.6),col=vInkCol(d);vPaper(c,d);vLand(c,d,vShoreY);
+  vRock(c,d,110,150,16,4);vRock(c,d,236,170,14,8);vRock(c,d,320,120,13,2);
+  c.save();c.globalAlpha=vSee(d);vBergPath(c,180,92+6*Math.sin(t),18,.3);c.fillStyle='#faf7ee';c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke();c.restore();
+  vInk(c,d,[[98,132],[122,170]],vz(u,.7,1.3));vInk(c,d,[[224,152],[248,190]],vz(u,1.6,2.2));
+  c.save();c.fillStyle=d>.5?'rgba(239,230,208,.8)':'rgba(255,255,255,.9)';for(let k=0;k<46;k++){const x=(k*83.7+t*9*(k%3+1))%VW,y=(k*37.3+t*(22+k%5*6))%VH;c.beginPath();c.arc(x,y,1.2+(k%3)*.5,0,7);c.fill();}c.restore();
+  vLamp(c,d,350,64,1,{pier:[350,vShoreY(350)],nx:-24,ny:6});vBoat(c,d,40,226,-.6);
+  vPenK(c,d,u,[[.4,96,120,1],[.7,98,132,0],[1.3,122,170,0],[1.45,224,140,1],[1.6,224,152,0],[2.2,248,190,0],[2.5,258,180,1]]);}
+// pirates: she sails into their circle and is run down; then the pen touches their ship and she keeps clear of it
+function vPirates(c,t){const d=.05,two=t>=4.4,u=two?t-4.4:t,S0=[50,226],Lm=[352,62],PS=[226,138],R=70,col=vInkCol(d),A=[S0,Lm],B=[S0,[130,130],[200,56],Lm];vPaper(c,d);vLand(c,d,vShoreY);
+  vRock(c,d,320,190,13,4);vRock(c,d,90,120,12,8);
+  c.save();c.strokeStyle=two&&u>.5?col:'rgba(120,30,26,.75)';c.lineWidth=two&&u>.5?2:1.6;c.setLineDash(two&&u>.5?[10,5]:[3,6]);c.beginPath();c.arc(PS[0],PS[1],R,0,6.2832);c.stroke();c.restore();
+  const P=two?B:A,k=two?vq(u,.8,4.2):vq(u,.2,3.1),e=vAt(P,k);vCourse(c,d,P,t);
+  let px=PS[0],py=PS[1];if(!two&&u>1.25){const f=vq(u,1.25,2.9),tgt=vAt(A,Math.min(k,.62));px=PS[0]+(tgt.x-PS[0])*f;py=PS[1]+(tgt.y-PS[1])*f;}
+  drawPirate(c,px,py,-Math.PI/2,col);
+  if(two)vDab(c,d,PS[0]+4,PS[1]+6);
+  vLamp(c,d,Lm[0],Lm[1],1,{pier:[352,vShoreY(352)],nx:-24,ny:6,pulse:two?vq(u,4.2,4.8):0});vBoat(c,d,e.x,e.y,e.h);
+  if(!two){vRing(c,px,py,vq(t,2.9,3.6),RED);vCross(c,px,py,vq(t,2.9,3)*(1-vq(t,4.1,4.4)));}
+  vPenK(c,d,t,[[4.5,222,128,1],[4.8,230,144,0],[5.1,240,134,1]]);}
 function vCloud(c,t){const d=.7*vq(t,1,7.6),cx=150+46*t;vPaper(c,d);vLand(c,d,vShoreY);
   vRock(c,d,110,150,16,4);vRock(c,d,212,122,15,8);vRock(c,d,304,166,15,2);vRock(c,d,60,208,11,6);
   vCloudBank(c,d,cx,138,84,.92);vCloudBank(c,d,cx-330,170,70,.6);vCloudBank(c,d,cx-170,70,60,.35);vCloudBank(c,d,cx-470,120,80,.9);
@@ -1280,19 +1330,19 @@ const CARDS={
   current:{k:'New on this coast',t:'The current',l:'It sets her off her line. Mark what lies just down-current.',h:'The current carries her off her line. Mark what lies down-current of it.',len:8.6,s:6.2,draw:vCurrent},
   barges:{k:'New tonight',t:'Barges adrift',l:'Unlit, they drift bank to bank. Ink where a barge will be, not where it lies.',h:'Barges drift bank to bank across the river, without lights. The river still runs.',len:8.6,s:3.4,draw:vBarges},
   drying:{k:'New on this coast',t:'The drying shore',l:'Dashed rocks are under water tonight, bare tomorrow. Spare ink can mark them early.',h:'Dashed rocks are under water tonight. They will not be tomorrow.',len:8.6,s:2.6,draw:vDrying},
-  bars:{k:'New on this coast',t:'Bars',l:'Sand shuts once she has made its numbered lamp. Then it is rock.',h:'Dotted sand closes once she has made the lamp numbered on it.',len:9,s:7.4,draw:vBars},
   beam:{k:'New on this coast',t:'The lighthouse',l:'You see only what its beam lights, and it turns fast. Chart it as it passes.',h:'A lighthouse sweeps the bay. You see only what its beam lights.',len:7.2,s:1.1,draw:vBeam},
   cloud:{k:'New on this coast',t:'Low cloud',l:'Cloud hides what lies under it. Wait and it passes. The light won\u2019t.',h:'Cloud is crossing the bay. Wait and it passes; the light will not.',len:7.8,s:2.2,draw:vCloud},
+  winter:{k:'New on this coast',t:'Winter dusk',l:'The sun sets early here, and fast, sooner each night. Draw what matters first.',h:'Winter: the sun is going fast tonight. Ice is about.',len:8.6,s:1.2,draw:vWinter},
+  pirates:{k:'New on this coast',t:'Pirates',l:'Sail into their sight and they give chase. Touch their ship with ink: she keeps clear.',h:'Pirates lie in the bay. Touch their ship with ink and she keeps out of their sight.',len:9.4,s:4.9,draw:vPirates},
   ice:{k:'New on this coast',t:'Ice',l:'It drifts all night. Ink where it will be, not where it lies.',h:'Ice drifts down the wind all night. The dotted track is where it will go; each tick is a quarter of the tide.',len:9.2,s:7.2,draw:vIce},
-  decoy:{k:'New on this coast',t:'False lights',l:'A light with no harbour is a wrecker\u2019s. Touch it with ink.',h:'A light with no harbour is a wrecker’s. Touch it with ink and she will not be fooled.',len:8.8,s:6.6,draw:vDecoy},
   lanes:{k:'New on this coast',t:'Shipping lanes',l:'Trace a ship\u2019s length of a lane and she gives way to its ships.',h:'Ships run the dotted lanes harbour to harbour, without lights. Trace a ship’s length of a lane and she will give way to them.',len:9.6,s:6.9,draw:vLanes},
   six:{k:'New on this coast',t:'The long passage',l:'Six lamps a night, one bottle. Ink only where her course runs.',h:'Six lamps tonight, and everything this coast has taught her.',len:6,s:4.8,draw:vSix}
 };
 const CARD_IDS=Object.keys(CARDS),FIRST_CARDS=['dusk','draw','ink','night','wreck'];
 // what this bay asks of the chart tonight, oldest idea first; the last is the newest, and names the coast
 function feats(b,ni){const f=[];if(b.winding)f.push('river');if(b.nightCur[ni])f.push('current');if((b.barges||[]).some(g=>ni>=g.from))f.push('barges');
-  if(b.beam)f.push('beam');if(b.rocks.some(q=>q.kind==='dry'))f.push('drying');if(b.rocks.some(q=>q.kind==='bar'))f.push('bars');if(b.clouds[ni].length)f.push('cloud');if(b.bergs.length)f.push('ice');
-  if(b.decoys[ni].length)f.push('decoy');if(b.lanes.some(l=>ni>=l.from))f.push('lanes');if(b.six)f.push('six');return f;}
+  if(b.beam)f.push('beam');if(b.rocks.some(q=>q.kind==='dry'))f.push('drying');if(b.clouds[ni].length)f.push('cloud');if(b.bergs.length)f.push('ice');
+  if(b.lanes.some(l=>ni>=l.from))f.push('lanes');if(b.winter)f.push('winter');if(b.pirates&&b.pirates.length)f.push('pirates');if(b.six)f.push('six');return f;}
 function featHint(b,ni){const f=feats(b,ni||0);return f.length?CARDS[f[f.length-1]].h:'';}
 const Cards={open:false,deck:[],i:0,t:0,done:null,go:null};
 let CALM=false;try{CALM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){}
@@ -1328,7 +1378,7 @@ function duskCards(){if(!cardSeen('dusk'))return{ids:['dusk','draw'],go:'Draw'};
 // Full is her shortest course; empty, she misses the tide. It sails a copy of the bay holding only what the chart already shows
 // (your ink, the shore, land you flagged, rocks in red) and the current you can see: no rock, ice, ship or false light you have not been shown.
 const ZERO=new Uint8Array(NC);
-function tideSpare(bay,chart,ni,bonus,noInk){const B=Object.assign({},bay,{solid:ZERO,bergs:[],barges:[],lanes:[],decoys:[[],[],[]]}),cc=cloneChart(chart);
+function tideSpare(bay,chart,ni,bonus,noInk){const B=Object.assign({},bay,{solid:ZERO,bergs:[],barges:[],pirates:[],lanes:[],decoys:[[],[],[]]}),cc=cloneChart(chart);
   if(noInk){cc.inkNear=new Uint8Array(NC);cc.strokes=[];}
   const N=nightNew(B,cc,ni);N.limit+=bonus||0;let g=0;while(!N.done&&g++<20000)nightStep(N,B,cc,1/30);return N.made?N.limit-N.t:0;}
 // base: her shortest course with no ink, which changes only when the dusk begins or tide is added
@@ -1353,6 +1403,8 @@ function drawGuide(c,d){const tr=S.guideTrack;if(!tr||tr.length<2)return;const c
   c.restore();}
 
 /* ---------- update ---------- */
+// how long tonight's dusk lasts: the usual twenty seconds, or a winter day's, shorter each night
+function duskLen(bay,ni){return bay&&bay.winter?bay.winter*[1,.88,.78][ni||0]:CFG.DUSK;}
 let lastTide=-1;
 function update(dt){
   if(Cards.open)return; // a card holds the clock
@@ -1362,9 +1414,10 @@ function update(dt){
   if(S.phase==='dusk'){S.cloudT+=dt;
     if(!S.began){S.wait+=dt;if(!S.guide&&!S.wasGuided&&S.wait>(S.ni===0?3.5:0.6))S.began=true;}
     if(S.began)S.duskT+=dt;
-    S.dark=smooth((S.duskT-CFG.GRACE)/(CFG.DUSK-CFG.GRACE))*0.985;
-    if(S.duskT>CFG.DUSK-6&&S.duskT-dt<=CFG.DUSK-6)caption('','The light is going.',4);
-    if(S.duskT>=CFG.DUSK)startNight();
+    const DU=duskLen(S.bay,S.ni),GR=Math.min(CFG.GRACE,DU*.12);
+    S.dark=smooth((S.duskT-GR)/(DU-GR))*0.985;
+    if(S.duskT>DU-6&&S.duskT-dt<=DU-6)caption('','The light is going.',4);
+    if(S.duskT>=DU)startNight();
   }else if(S.phase==='night'){
     const N=S.N,steps=S.ff?4:1;
     for(let k=0;k<steps&&!N.done;k++)nightStep(N,S.bay,S.chart,dt);
@@ -1372,6 +1425,7 @@ function update(dt){
       if(e.k==='strike'){SFX.crunch();Native.buzz('strike');S.shake=7;S.rings.push({x:e.x,y:e.y,t:0});
         if(!S.toldRed){S.toldRed=true;caption('','The bay marks what you didn’t.',2.8);}}
       else if(e.k==='lamp'){SFX.bell();Native.buzz('lamp');}
+      else if(e.k==='pirates'){SFX.tick();if(!S.toldPir){S.toldPir=true;caption('','Pirates have seen her. They give chase.',2.6);}}
       else if(e.k==='hold'){SFX.dry();if(!S.toldHold){S.toldHold=true;caption('','She gives way to the ship.',2.4);}}
     }
     const left=Math.max(0,N.limit-N.t),sec=Math.ceil(left);
@@ -1491,6 +1545,8 @@ function drawInk(c,ch,d,part){c.lineJoin='round';c.lineCap='round';const k=inkK(
   for(const st of ch.strokes){if(st.length<=2){c.beginPath();c.arc(st[0],st[1],2.6,0,7);c.fill();continue;}
     c.beginPath();c.moveTo(st[0],st[1]);for(let i=2;i<st.length;i+=2)c.lineTo(st[i],st[i+1]);c.stroke();}
 }
+function drawPirate(c,x,y,h,col,sail){c.save();c.translate(x,y);c.rotate(h+Math.PI/2);c.fillStyle=col;c.beginPath();c.moveTo(0,-15);c.quadraticCurveTo(8,-4,6,12);c.lineTo(-6,12);c.quadraticCurveTo(-8,-4,0,-15);c.closePath();c.fill();
+  c.rotate(-(h+Math.PI/2));c.fillStyle=sail||'#111';c.beginPath();c.moveTo(-1,-4);c.lineTo(-1,-26);c.lineTo(11,-19);c.lineTo(-1,-12);c.closePath();c.fill();c.fillStyle='#efe6d0';c.beginPath();c.arc(4,-19,1.8,0,7);c.fill();c.restore();}
 function drawBargeHull(c,g,x,y,solid,col){c.save();c.translate(x,y);c.rotate(g.ang);c.beginPath();c.ellipse(0,0,g.a,g.b,0,0,6.2832);if(solid){c.fillStyle=col;c.fill();c.strokeStyle='#e9e0cc';c.lineWidth=1.2;c.beginPath();c.moveTo(-g.a*.6,0);c.lineTo(g.a*.6,0);c.stroke();}else{c.strokeStyle=col;c.lineWidth=1.6;c.stroke();}c.restore();}
 // the lighthouse beam at dusk: the bay as it truly is, lit where the beam is now and fading behind it; elsewhere only the plain shore
 let beamCv=null;
@@ -1562,6 +1618,9 @@ function render(){
       c.strokeStyle=col;c.lineWidth=1.5;c.setLineDash([2,6]);c.beginPath();c.moveTo(g.x0,g.y0);c.lineTo(g.x1,g.y1);c.stroke();c.setLineDash([]);
       c.beginPath();for(const [x,y] of [[g.x0,g.y0],[g.x1,g.y1]]){c.moveTo(x-ux*9,y-uy*9);c.lineTo(x+ux*9,y+uy*9);}c.stroke();
       const gh=bargePos(g,tt%T);c.globalAlpha=.4*Math.max(.25,1-d);drawBargeHull(c,g,gh.x,gh.y,false,col);c.globalAlpha=Math.max(.25,1-d);drawBargeHull(c,g,g.x0,g.y0,true,col);c.globalAlpha=1;}
+    // pirates: their ship at anchor and the water they watch; firm once your ink has touched the ship
+    (bay.pirates||[]).forEach((P,k)=>{const on=ch.pw.has(k)||pirateInked(ch,P);c.strokeStyle=on?col:mixc([120,30,26],CREAM,d,Math.max(.35,1-d));c.lineWidth=on?2:1.6;c.setLineDash(on?[10,5]:[3,6]);
+      c.beginPath();c.arc(P.x,P.y,P.R,0,6.2832);c.stroke();c.setLineDash([]);drawPirate(c,P.x,P.y,-Math.PI/2,mixc(INK,CREAM,d));});
     // ships and their lanes; a lane your ink has touched is drawn firm, one she found the hard way is red
     bay.lanes.forEach((L,k)=>{if(S.ni<L.from)return;const red=ch.lanesRed.has(k),flag=red||ch.lanes.has(k)||laneInked(ch,L),lc=red?RED:col;
       c.strokeStyle=lc;c.lineWidth=flag?2.4:1.4;c.setLineDash(flag?[10,5]:[2,7]);c.beginPath();L.s.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();c.setLineDash([]);
@@ -1573,6 +1632,9 @@ function render(){
         for(const l of f.lobes){const lx=x+l.dx,ly=f.y+l.dy,gr=c.createRadialGradient(lx,ly,0,lx,ly,l.r);gr.addColorStop(0,'rgba('+rgb+op+')');gr.addColorStop(LOBE_SOLID,'rgba('+rgb+op+')');gr.addColorStop(1,'rgba('+rgb+'0)');
           c.fillStyle=gr;c.beginPath();c.arc(lx,ly,l.r,0,6.2832);c.fill();}}}
     drawInk(c,ch,d,'lines');}
+  // winter: snow falling on the chart while the short day goes
+  if(bay.winter&&(S.phase==='dusk'||S.phase==='night')){const t0=performance.now()/1000;c.fillStyle=S.phase==='night'?'rgba(239,230,208,.35)':mixc([255,255,255],CREAM,d,.75);
+    for(let k=0;k<90;k++){const x=((k*211.3+t0*(6+k%4*3))%W+W)%W,y=(k*97.1+t0*(18+k%5*5))%H;c.beginPath();c.arc(x,y,1+(k%3)*.6,0,6.2832);c.fill();}}
   if(S.phase==='dusk'&&S.guide)drawGuide(c,d);
   const curNow=bay.nightCur[S.ni];
   if(curNow&&(S.phase==='dusk'||S.phase==='night')){const cu=curNow,t0=performance.now()/1000,al=S.phase==='night'?0.16:0.5*(1-d)+0.08,ux=cu.x/cu.mag,uy=cu.y/cu.mag;
@@ -1591,6 +1653,9 @@ function render(){
     const L=N.stops[N.stop];if(L){const pulse=.75+.25*Math.sin(performance.now()/300);
       const g=c.createRadialGradient(L.x,L.y,0,L.x,L.y,95);g.addColorStop(0,'rgba(239,230,208,'+(.55*pulse)+')');g.addColorStop(.25,'rgba(239,230,208,.14)');g.addColorStop(1,'rgba(239,230,208,0)');
       c.fillStyle=g;c.beginPath();c.arc(L.x,L.y,95,0,7);c.fill();c.fillStyle='#fff7e2';c.beginPath();c.arc(L.x,L.y,4.5,0,7);c.fill();}
+    // pirates, once they are under way
+    (N.pir||[]).forEach((q,k)=>{const P=bay.pirates[k];c.globalAlpha=q.m===1?.9:.35;drawPirate(c,q.x,q.y,q.h!=null?q.h:-Math.PI/2,'#d9c9b0','#c0473c');c.globalAlpha=1;
+      if(q.m===0&&ch.pw.has(k)){c.strokeStyle='rgba(239,230,208,.18)';c.lineWidth=1.4;c.setLineDash([10,5]);c.beginPath();c.arc(P.x,P.y,P.R,0,6.2832);c.stroke();c.setLineDash([]);}});
     // a lane on her chart, and the ships she is giving way to
     bay.lanes.forEach((L,k)=>{if(N.ni<L.from||!ch.lanes.has(k))return;c.strokeStyle='rgba(239,230,208,.2)';c.lineWidth=1.4;c.setLineDash([10,5]);c.beginPath();L.s.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();c.setLineDash([]);
       for(let j=0;j<L.n;j++){const g=shipSeg(L,j,N.t);if(g)drawShip(c,g,'rgba(239,230,208,.45)');}});
