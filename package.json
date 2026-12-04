@@ -1,13 +1,13 @@
 {
   "name": "ink-before-dark",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "private": true,
   "description": "Ink Before Dark: the web game is index.html; this file only exists to wrap it for the App Store.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "sync": "npm run build && npx cap sync ios",
     "ios": "npm run sync && npx cap open ios",
-    "test": "node test/charts.mjs && node test/cards.mjs && node test/native.mjs && node test/offline.mjs && node test/sw.mjs && node test/guard.mjs && node test/bench.mjs 100",
+    "test": "node test/charts.mjs && node test/cards.mjs && node test/native.mjs && node test/offline.mjs && node test/sw.mjs && node test/guard.mjs && node test/daily.mjs 5 && node test/bench.mjs 100",
     "pretest": "node scripts/build.mjs"
   },
   "dependencies": {

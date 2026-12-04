@@ -10,7 +10,7 @@ function rec(where){if(!IBD.Cards.open)return;const P=$('cardP').getBoundingClie
 function through(where){let g=0;while(IBD.Cards.open&&g++<9){IBD.step(1.5);rec(where);$('cardN').click();}}
 function night(where){IBD.castOff();IBD.step(.2);through(where+', cast-off');IBD.step(120);IBD.step(8);through(where+', dawn');const r=IBD.S.results[IBD.S.results.length-1];return r?(r.made?'home':'late')+' '+r.strikes+' strikes':'?';}
 const nextDusk=()=>{const b=document.querySelector('#btns button');if(b)b.click();IBD.step(.5);};
-const toTitle=()=>{if(!$('bLeave').classList.contains('hide'))$('bLeave').click();if($('coast').style.display!=='none')$('bBack').click();IBD.step(.1);};
+const toTitle=()=>{if(!$('bLeave').classList.contains('hide'))$('bLeave').click();if($('coast').style.display!=='none')$('bBack').click();if($('daily').style.display==='flex')$('dBack').click();IBD.step(.1);};
 function run(){out.length=0;
   if(IBD.META.nights||Object.keys(IBD.META.cards.seen).length)return{error:'not a fresh save: clear ibd_save and reload first'};
   IBD.pause();IBD.still();
@@ -32,7 +32,8 @@ function run(){out.length=0;
   for(let ni=0;ni<3;ni++){IBD.botOmni(IBD.S.bay,IBD.S.chart,IBD.S.ni);night('perfect night '+(ni+1));if(ni<2)nextDusk();}
   through('perfect bay finished');notes.marks=(IBD.S.marks||[]).join(', ');
   // 5. tonight's bay, for the log
-  toTitle();$('bDaily').click();IBD.step(.5);through("tonight's bay, first dusk");for(let ni=0;ni<3;ni++){night("tonight's bay night "+(ni+1));if(ni<2)nextDusk();}through("tonight's bay finished");
+  toTitle();$('bDaily').click();IBD.plans(IBD.dayKey());IBD.daily();notes.levels=[...document.querySelectorAll('#dLv .lv .cx')].map(e=>e.textContent).join(' | ');
+  document.querySelectorAll('#dLv .lv')[2].click();IBD.step(.5);through("tonight's bay (Hard), first dusk");for(let ni=0;ni<3;ni++){night("tonight's bay night "+(ni+1));if(ni<2)nextDusk();}through("tonight's bay finished");
   // 6. the wheel, then cards off, then the replay
   toTitle();IBD.openWheel();IBD.step(.2);through('the wheel');$('wClose').click();
   $('bCards').click();notes.offLabel=$('bCards').textContent;$('bCoast').click();document.querySelectorAll('#bays .node')[3].dispatchEvent(new MouseEvent('click',{bubbles:true}));IBD.step(.5);notes.cardWhileOff=IBD.card();notes.guideWhileOff=!!IBD.S.guide;

@@ -92,9 +92,10 @@ What has experimental evidence behind it, in order: a streak that forgives, easi
 |---|---|
 | **The log**: nights in a row on tonight's bay; kept by finishing, not by winning; a lay day covers a missed night; a supply for each night kept | ✅ v0.15 |
 | **Tonight's bay with a result to share** | ✅ since v0.1; a picture of the finished chart would share better (the chart drawer, skipped) |
+| **Tonight's bay at three levels** (1, 2 or 3 coast complications, checked fair at run time) and **lanterns** in the log | ✅ v0.20 |
 | **Relief after a hard chart**: after two failed tries, offer a supply or a look at the perfect chart | not built |
 | **Win-run bonus**: lamps lit in a row across charts carry a small bonus into the next | not built |
-| **Game Center leaderboard for tonight's bay** (the on-device stand-in for a league) | needs the wrapper |
+| **Game Center leaderboard for tonight's bay** (the on-device stand-in for a league), one per level since v0.20 | needs the wrapper |
 | **Home-screen widget** showing the log and tonight's bay | needs the wrapper |
 | **Archive of past nightly bays** as a paid extra | after the gate |
 

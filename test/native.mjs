@@ -31,7 +31,8 @@ const sb={console,performance:{now:()=>0},requestAnimationFrame:noop,setTimeout:
   document:{addEventListener:noop,hidden:false,getElementById:elem,createElement:()=>elem(),body:{classList:{toggle:noop,add:c=>rec('body','class',c)},appendChild:noop}}};sb.window=sb;vm.createContext(sb);
 vm.runInContext(src+`;globalThis.__n={Native,Ads,loadMeta,saveMeta,nativeLine,cleanSave,meta:()=>META,setMeta:m=>{META=m;},S,
   blank(){return{schema:SCHEMA,muted:false,bays:0,nightsHome:0,nights:0,daily:{},coast:{bays:[]},coast2:{bays:[]},coast3:{bays:[]},inv:{ink:0,light:0,tide:0},cards:{off:true,seen:{}}};},
-  playBay(daily){if(daily)startBay(true);else{S.co=0;startBay(false,null,0);}for(let ni=0;ni<3;ni++){startNight();let g=0;while(S.phase==='night'&&g++<60000)update(1/60);g=0;while(g++<900)update(1/60);if(ni<2){S.ni++;startDusk();}}return S.results.map(r=>({made:r.made,strikes:r.strikes,margin:r.margin}));}
+  today:()=>META.daily[dayKey()],
+  playBay(daily,lv,draw){if(daily)startBay(true,null,null,lv?dailyPlans(dayKey())[lv-1]:null);else{S.co=0;startBay(false,null,0);}for(let ni=0;ni<3;ni++){if(draw)botOmni(S.bay,S.chart,ni);startNight();let g=0;while(S.phase==='night'&&g++<60000)update(1/60);g=0;while(g++<900)update(1/60);if(ni<2){S.ni++;startDusk();}}return S.results.map(r=>({made:r.made,strikes:r.strikes,margin:r.margin}));}
 };`,sb);
 const N=sb.__n,fail=[];const ok=(c,m)=>{if(!c)fail.push(m);};const tick=async()=>{for(let i=0;i<12;i++)await Promise.resolve();await new Promise(r=>setImmediate(r));};
 const of=(p,m)=>calls.filter(c=>c[0]===p&&c[1]===m);const flush=()=>{while(timers.length)timers.shift()();};
@@ -91,10 +92,14 @@ N.setMeta(N.blank());calls.length=0;const res=N.playBay(false);await tick();cons
 ok(strikes>0&&heavy===strikes,'strikes '+strikes+' but heavy taps '+heavy);ok(note===3,'dawn was felt '+note+' times in three nights');ok(of('GC','submitScore').length===0,'a coast bay was posted to the leaderboard');
 // 6. tonight's bay: posted once, first try only, and only if Game Center is signed in
 N.setMeta(N.blank());calls.length=0;const day=N.playBay(true);await tick();const posts=of('GC','submitScore');
-ok(posts.length===1&&posts[0][2].leaderboardID==='com.inkbeforedark.game.tonight'&&posts[0][2].score===N.Native.score(day),'tonight\'s bay was not posted correctly: '+JSON.stringify(posts.map(p=>p[2])));
+ok(posts.length===1&&posts[0][2].leaderboardID==='com.inkbeforedark.game.tonight.easy'&&posts[0][2].score===N.Native.score(day),'tonight\'s bay was not posted correctly: '+JSON.stringify(posts.map(p=>p[2])));
 ok(of('GC','signIn').every(c=>c[2]&&c[2].silent===true),'posting a score could put the Game Center sign-in sheet up unasked');
 N.playBay(true);await tick();ok(of('GC','submitScore').length===1,'a second try at tonight\'s bay was posted');
-calls.length=0;await N.Native.gcShow();ok(of('GC','signIn')[0][2].silent===false&&of('GC','showLeaderboard').length===1,'the leaderboard link did not sign in and show the board');
+// each level has its own board, first try only; the day's lanterns are the hardest level brought home two nights of three
+{const hard=N.playBay(true,3);await tick();const ps=of('GC','submitScore');ok(ps.length===2&&ps[1][2].leaderboardID==='com.inkbeforedark.game.tonight.hard'&&ps[1][2].score===N.Native.score(hard),'Hard was not posted to its own board: '+JSON.stringify(ps.map(p=>p[2])));
+  const r=N.today(),eh=day.filter(x=>x.made).length,hh=hard.filter(x=>x.made).length;ok(r.t[0]===eh&&r.t[2]===hh&&r.t[1]===-1&&r.lv===(hh>=2?3:eh>=2?1:0),'the day\'s record or lanterns are wrong: '+JSON.stringify(r)+' easy '+eh+' hard '+hh);
+  N.playBay(true,3,true);await tick();ok(of('GC','submitScore').length===2,'a second try at Hard was posted');ok(N.today().lv===3,'a Hard bay brought home did not light three lanterns: '+JSON.stringify(N.today()));}
+calls.length=0;await N.Native.gcShow(2);ok(of('GC','showLeaderboard')[0][2].leaderboardID==='com.inkbeforedark.game.tonight.medium','the leaderboard link did not open the level asked for');calls.length=0;await N.Native.gcShow();ok(of('GC','signIn')[0][2].silent===false&&of('GC','showLeaderboard').length===1,'the leaderboard link did not sign in and show the board');
 ok(N.Native.score([{made:true,margin:4,strikes:0},{made:true,margin:2.5,strikes:1},{made:false,margin:-1,strikes:3}])===1040+975-150,'score arithmetic');
 N.setMeta(N.blank());world.gcSignedIn=false;calls.length=0;N.playBay(true);await tick();ok(of('GC','submitScore').length===0,'a score was posted without Game Center');
 // 7. the save is copied out, and the newer copy wins at launch
@@ -105,13 +110,13 @@ delete store.ibd_save;N.setMeta(N.blank());await N.loadMeta();ok(N.meta().nights
 world.vault='not json';N.setMeta(N.blank());await N.loadMeta();ok(N.meta().nights===0,'a damaged vault copy broke loading');
 // 8. the save is not trusted, wherever it comes from: only known fields, each of its own type and range; markup and junk never reach the game
 const X='<img src=x onerror=alert(1)>',hostile='{"schema":1,"stamp":9000000000000000,"layDays":"'+X.replace(/"/g,'')+'","bestRun":["'+X+'"],"sessions":-1e308,"nights":"7","bays":1e308,"muted":"yes","adDay":{"k":"'+X+'","n":-1000},"noAdsMiss":{"k":"2026-01-01","n":-9},"inv":{"ink":"'+X+'","light":1e308,"tide":-5},'+
-  '"coast":{"bays":[{"lamps":-1,"tries":"x","dry":"'+X+'"},"junk",{"lamps":99}]},"coast2":"'+X+'","log":"x","lay":{"'+X+'":1,"2026-01-03":1},"daily":{"'+X+'":{"home":1},"2026-01-01":{"home":9,"strikes":-3},"2026-01-02":5},'+
+  '"coast":{"bays":[{"lamps":-1,"tries":"x","dry":"'+X+'"},"junk",{"lamps":99}]},"coast2":"'+X+'","log":"x","lay":{"'+X+'":1,"2026-01-03":1},"daily":{"'+X+'":{"home":1},"2026-01-01":{"home":9,"strikes":-3,"lv":"'+X+'","t":[9,"'+X+'",-5]},"2026-01-02":5},'+
   '"cards":{"off":"no","seen":{"dusk":1,"'+X+'":1}},"noAds":"yes","gc":1,"evil":"'+X+'","__proto__":{"layDays":"'+X+'","polluted":1}}';
 const looksClean=(m,where)=>{const j=JSON.stringify(m);ok(!/[<>]/.test(j),where+': markup survived in the save: '+j.slice(0,200));
   ok(m.layDays===0&&m.bestRun===0&&m.sessions===0&&m.nights===0&&m.bays===1e9&&m.muted===false,where+': scalars not forced to type and range');
   ok(m.adDay.n===0&&m.adDay.k===''&&m.noAdsMiss.n===0&&m.inv.ink===0&&m.inv.light===999&&m.inv.tide===0,where+': counters not clamped: '+JSON.stringify([m.adDay,m.inv]));
   ok(m.coast.bays.length===3&&m.coast.bays[0].lamps===0&&m.coast.bays[0].dry===false&&m.coast.bays[1]===null&&m.coast.bays[2].lamps===3&&Array.isArray(m.coast2.bays)&&m.coast2.bays.length===0&&Array.isArray(m.coast10.bays),where+': coasts not repaired');
-  ok(m.log===undefined&&Object.keys(m.lay).join()==='2026-01-03'&&Object.keys(m.daily).join()==='2026-01-01'&&m.daily['2026-01-01'].home===3&&m.daily['2026-01-01'].strikes===0,where+': log, lay days or daily record not repaired');
+  ok(m.log===undefined&&Object.keys(m.lay).join()==='2026-01-03'&&Object.keys(m.daily).join()==='2026-01-01'&&m.daily['2026-01-01'].home===3&&m.daily['2026-01-01'].strikes===0&&m.daily['2026-01-01'].lv===0&&m.daily['2026-01-01'].t.join()==='3,-1,-1',where+': log, lay days or daily record not repaired');
   ok(m.cards.off===false&&Object.keys(m.cards.seen).join()==='dusk'&&!('noAds' in m)&&!('gc' in m)&&!('evil' in m)&&m.polluted===undefined&&!N.Ads.off,where+': flags or unknown fields got through');};
 world.vault=null;store.ibd_save=hostile;N.setMeta(N.blank());await N.loadMeta();looksClean(N.meta(),'web save');
 delete store.ibd_save;world.vault=hostile;N.setMeta(N.blank());await N.loadMeta();looksClean(N.meta(),'vault copy');
@@ -121,7 +126,7 @@ for(const k of['{"toString":0}','["2026-11-28"]','7','null']){store.ibd_save='{"
 {const many={};for(let i=0;i<500;i++)many['c'+i]=1;store.ibd_save=JSON.stringify({schema:1,nights:2,cards:{seen:many}});N.setMeta(N.blank());await N.loadMeta();ok(Object.keys(N.meta().cards.seen).length<=64,'the list of seen cards is not bounded');}
 for(const junk of['[1,2]','"x"','5','null','{"schema":1,"stamp":{}}','{"schema":2,"nights":4}']){store.ibd_save=junk;N.setMeta(N.blank());let threw=false;try{await N.loadMeta();}catch(e){threw=true;}ok(!threw&&N.meta().nights===0&&typeof N.meta().inv.ink==='number','a junk save broke loading: '+junk);}
 // an honest save comes through whole, and a second pass changes nothing
-const honest={schema:1,muted:true,bays:5,nightsHome:11,nights:15,daily:{'2026-11-28':{home:3,strikes:0}},coast:{bays:[{lamps:3,dry:true,tries:2,spare:true,first:false},{lamps:2,dry:false,tries:1,spare:false,first:false}]},coast2:{bays:[]},coast3:{bays:[]},inv:{ink:1,light:0,tide:2},
+const honest={schema:1,muted:true,bays:5,nightsHome:11,nights:15,daily:{'2026-11-28':{home:3,strikes:0,lv:2,t:[3,2,1]},'2026-11-27':{home:1,strikes:4,lv:0,t:[1,-1,-1]}},coast:{bays:[{lamps:3,dry:true,tries:2,spare:true,first:false},{lamps:2,dry:false,tries:1,spare:false,first:false}]},coast2:{bays:[]},coast3:{bays:[]},inv:{ink:1,light:0,tide:2},
   cards:{off:false,seen:{dusk:1,draw:1,night:1,guided:1,again:1,ink:1,wreck:1,tide:1,lamps:1,marks:1,log:1,supplies:1}},sessions:4,log:[[1795885840,'S',0,0],[1795885841,'B',1,1],[1795885842,'B',0,-1],[1795885842,'N',1,0],[1795885842,'F',3,0],[1795885842,'D',1,0]],stamp:1795885843122,layDays:1,lay:{'2026-11-20':1},
   coast4:{bays:[]},coast5:{bays:[]},coast6:{bays:[]},coast7:{bays:[]},coast8:{bays:[]},coast9:{bays:[]},coast10:{bays:[]},bestRun:6,adDay:{k:'2026-11-28',n:1},noAds:true,noAdsMiss:{k:'2026-11-27',n:1},gc:true,askedATT:true,adOpt:false};
 const same=(a,b)=>{const srt=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,srt(v[k])])):Array.isArray(v)?v.map(srt):v;return JSON.stringify(srt(a))===JSON.stringify(srt(b));};
