@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ibMfNNxg4UKM5xoRxdj8cYKSAOPbTE82oGayJMgBgVs='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-efSguc0CXm+1D5tdS1us3E45E2sRruXOhqVzpA2Ll80='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,10 +58,10 @@ button.pri{border-width:2px}
 #title .log b{letter-spacing:.3em;font-weight:normal}
 #title .fine{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.4;margin-top:20px}
 #rule{width:64px;height:2px;background:var(--red);margin:6px 0 4px}
-#coast{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));gap:8px;
+#coast,#daily{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));gap:8px;
   background:radial-gradient(ellipse at 50% 38%,#151b24 0%,#0b0e13 62%);color:#efe6d0;overflow:auto}
-#coast h2{margin:0;font-weight:400;font-style:italic;font-size:clamp(28px,5vw,44px)}
-#coast p{margin:0;opacity:.7;font-size:clamp(13px,2vw,15px);max-width:32em;line-height:1.5}
+#coast h2,#daily h2{margin:0;font-weight:400;font-style:italic;font-size:clamp(28px,5vw,44px)}
+#coast p,#daily p{margin:0;opacity:.7;font-size:clamp(13px,2vw,15px);max-width:32em;line-height:1.5}
 #bays{width:min(96vw,820px);max-width:100%;flex:0 0 auto;margin:14px 0 10px}
 #bays svg{width:100%;height:auto;display:block;overflow:visible}
 #bays .node{cursor:pointer} #bays .node circle{fill:#0b0e13;stroke:#efe6d0;stroke-width:2}
@@ -75,7 +75,7 @@ button.pri{border-width:2px}
 .bay.next{border-width:2.5px;box-shadow:0 0 22px rgba(239,230,208,.28)}
 .bay.locked{opacity:.28;border-style:dashed;cursor:default}
 .bay .dry{color:var(--red);font-size:10px;letter-spacing:.1em;font-style:normal}
-#coast .row,#wheel .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#coast .row,#daily .row,#wheel .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 #wheel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));gap:10px;overflow:auto;background:rgba(11,14,19,.96);color:#efe6d0;z-index:5}
 #wSide{display:contents} #wheel h2{order:1} #wMsg{order:2} #wWrap{order:3;flex:0 0 auto} #wheel .row{order:4} #wheel .fine2{order:5}
 #wheel h2{margin:0;font-weight:400;font-style:italic;font-size:clamp(26px,5vw,40px)}
@@ -86,7 +86,17 @@ button.pri{border-width:2px}
   background:conic-gradient(#1c2430 0 60deg,#2a3340 60deg 120deg,#1c2430 120deg 180deg,#2a3340 180deg 240deg,#1c2430 240deg 300deg,#3a2326 300deg 360deg)}
 #wDisc span{position:absolute;left:50%;top:50%;font-size:13px;letter-spacing:.08em;text-transform:uppercase;transform-origin:0 0;white-space:nowrap}
 #wPtr{position:absolute;left:50%;top:-10px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid var(--red);transform:translateX(-50%);z-index:2}
-#coast button{color:#efe6d0;border-color:#efe6d0}
+#coast button,#daily button{color:#efe6d0;border-color:#efe6d0}
+#dLv{display:flex;gap:10px;justify-content:center;margin:18px 0 14px;width:min(96vw,720px)}
+#dLv .lv{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:flex-start;padding:14px 8px 12px;min-height:150px;text-align:center}
+#dLv .lv.pri{box-shadow:0 0 22px rgba(239,230,208,.18)}
+#dLv .nm{font-size:clamp(18px,3.4vw,24px);font-style:italic;letter-spacing:.02em}
+#dLv .ln{font-size:15px;letter-spacing:.3em;color:#e9c46a}
+#dLv .cx{font-size:clamp(12.5px,2vw,14.5px);line-height:1.35;opacity:.9}
+#dLv .st{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin-top:auto}
+#dLv .lv[disabled]{opacity:.45;cursor:default}
+#daily .fine2{font-size:11px;opacity:.45;margin-top:10px}
+@media (orientation:landscape) and (max-height:520px){#dLv{margin:8px 0}#dLv .lv{min-height:0;padding:8px 6px}#daily h2{font-size:26px}}
 #card{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(11,14,19,.76);
   padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
 #card.on{display:flex}
@@ -135,13 +145,14 @@ button.pri{border-width:2px}
   <div id="rule"></div>
   <p class="hook">Whatever you leave off the chart, she finds in the dark.</p>
   <p class="how">Twenty seconds of dusk. One bottle of ink. Then Odile sails the bay by your chart alone.</p>
-  <div class="row"><button class="pri" id="bCoast">The Coast</button><button id="bDaily">Tonight's bay</button><button id="bRandom">Another bay</button></div>
+  <div class="row"><button class="pri" id="bCoast">The Coast</button><button id="bDaily">Tonight's bay</button></div>
   <p class="log" id="logline"></p>
   <p class="links"><a id="bCards" href="#">Tutorial cards: on</a><a id="bReplay" href="#">Replay the tutorial</a><a id="bLog" href="#">Send play log</a></p>
   <p class="links" id="storeRow"><a id="bBoard" href="#">Tonight&rsquo;s leaderboard</a><a id="bNoAds" href="#">Remove ads between charts</a><a id="bRestore" href="#">Restore purchases</a></p>
   <p class="fine" id="fine">draw with a finger or the mouse &middot; M mutes &middot; prototype v0.18.1</p>
 </div>
 <div id="coast"><h2 id="cTitle">The Strait</h2><p id="cBlurb"></p><div id="bays"></div><div class="row"><button id="bBack">Back</button><button id="bPrev"></button><button id="bOther"></button><button id="bSpin">Spin for supplies</button><button id="bWipe">Reset coast</button></div><p id="invLine" style="margin-top:10px"></p></div>
+<div id="daily"><h2>Tonight&rsquo;s bay</h2><p id="dBlurb"></p><div id="dLv"></div><div class="row"><button id="dBack">Back</button><button id="dAny">Another bay</button></div><p id="dFine"></p></div>
 <div id="wheel"><div id="wWrap"><div id="wPtr"></div><div id="wDisc"></div></div><div id="wSide"><h2>Supplies</h2><p id="wMsg"></p><div class="row"><button class="pri" id="wGo">Watch an ad to spin</button><button id="wClose">Close</button></div><p class="fine2" id="wFine">Ads are a placeholder in this web build. Real rewarded ads arrive with the App Store version. <a href="privacy.html" style="color:inherit">Privacy</a></p><p class="fine2" id="wOpt" style="display:none"><a id="bAdOpt" href="#" style="color:inherit">Ad privacy choices</a></p></div></div>
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="cardT" aria-describedby="cardL"><div id="cardP"><canvas id="cardC" width="800" height="500" aria-hidden="true"></canvas><div id="cardX"><div id="cardK"></div><div id="cardT"></div><div id="cardL"></div><div id="cardF"><button id="cardS">Skip</button><span id="cardD"></span><button class="pri" id="cardN">Next</button></div></div></div></div>
 <button class="mini hide" id="bLeave">&lsaquo; Leave</button><button class="mini hide" id="bOver">&#8634; Start over</button>
@@ -153,7 +164,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.19.1';
+const VERSION='0.20.0';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -188,6 +199,56 @@ function coastDiff(i,co){const t=i/9,L=(a,b)=>a+(b-a)*t;
     if(co===9){d.six=true;d.cur=L(6,10);d.dry=2;d.pirates=1;d.fog=i>=4;d.floes=i>=6?1:0;d.ships=i>=8?2:0;d.winter=i>=9?16:0;d.ink*=1.75;d.floor*=1.75;f=3;}
     d.floor+=70*(f-1);d.pad+=.3*(f-1)+.2;return d;}
   return{cur:0,river:false,leg:L(.5,1),minR:Math.round(L(7,12)),maxR:Math.round(L(10,22)),ex0:1,ex1:Math.round(L(1,4)),ink:L(1.6,1.15),pad:L(.6,.2),cap:true,isl:i<2?0:i<6?1:2,floor:L(700,660)};}
+// Tonight's bay: one chart a day, the same for everyone, at three strengths. Easy adds one of the nine coast complications to a plain
+// bay, Medium two, Hard three, drawn in the day's own order so Hard holds Medium's and Medium holds Easy's. Pairs that cannot share a
+// bay are skipped (two rivers), and so is any draw whose bay the bench cannot make fair: a blank chart must lose the first night and a
+// perfect one win all three. Every device runs the same search on the same date, so everyone gets the same bay.
+const MECHS=[
+  {id:'mouth',name:'River mouth',set:d=>{d.river=true;d.cur=12;}},
+  {id:'river',name:'Barges',set:d=>Object.assign(d,{winding:true,A:124,lam:500,w0:55,islets:2,spurs:4,barges:3,ncur:10,leg:1,minR:6,maxR:9,ex0:0,ex1:0,ink:1,pad:.4,isl:0,floor:620,cur:0,river:false})},
+  {id:'ice',name:'Ice',set:d=>{d.floes=3;}},
+  {id:'lanes',name:'Trade routes',set:d=>{d.ships=3;}},
+  {id:'cloud',name:'Cloud',set:d=>{d.fog=true;}},
+  {id:'winter',name:'Short day',set:d=>{d.winter=13;}},
+  {id:'pirates',name:'Pirates',set:d=>{d.pirates=1;}},
+  {id:'beam',name:'Lighthouse',set:d=>{d.beam=true;}},
+  {id:'six',name:'Six lamps',set:d=>{d.six=true;}}];
+const MECH=Object.fromEntries(MECHS.map(m=>[m.id,m]));
+// pairs that cannot share a bay: a river mouth needs open sea and the river has none; the river is too narrow for drifting ice or a pirate's circle
+const CLASH=[['mouth','river'],['river','ice'],['river','pirates']];
+const clash=(a,b)=>CLASH.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+const LEVELS=['Easy','Medium','Hard'];
+// a plain bay of middling weight (the coasts' own sixth bay), with each complication applied in turn: river first, since it is the terrain
+function dailyDiff(ids){const d={cur:0,river:false,leg:.8,minR:10,maxR:17,ex0:1,ex1:3,ink:1.33,pad:.36,cap:true,isl:1,floor:676};
+  const order=ids.slice().sort((a,b)=>(b==='river')-(a==='river'));for(const id of order)MECH[id].set(d);
+  if(d.six){d.ink*=1.75;d.floor*=1.75;}const f=ids.length;d.floor+=DAILY_K[0]*(f-1);d.pad+=DAILY_K[1]*(f-1)+.2;return d;}
+// a second and third complication buy a little more ink and tide, half what a coast gives for one (the bench bot, which no cloud or beam hides anything from, still does better on Hard than Easy)
+const DAILY_K=[35,.15];
+// the rule every shipped chart obeys, checked here at run time: blank loses night 1, a perfect chart wins all three
+function fairBay(bay){let c=newChart(bay);c.ink=bottle(bay,0);if(runNight(bay,c,0).made)return false;
+  c=newChart(bay);for(let ni=0;ni<3;ni++){c.ink=bottle(bay,ni);botOmni(bay,c,ni);if(!runNight(bay,c,ni).made)return false;}return true;}
+// the day's complications and a fair bay for each level, Easy first. key is the date ('2026-12-04') or, for a practice bay, any string.
+// The search is the same on every device: a fixed deck order, a fixed number of seeds per draw, and a fixed cap on the generator.
+// dailySearch yields after each seed it tries, so the game can run it a little at a time without holding up a frame.
+const _plans={};
+function* dailySearch(key,top){top=top||3;const R=mulberry32(hashStr('ibd-daily-'+key)),deck=MECHS.map(m=>m.id);
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(R()*(i+1)),t=deck[i];deck[i]=deck[j];deck[j]=t;}
+  const ids=[],out=[];
+  for(let n=1;n<=top;n++){let found=null;
+    for(const id of deck){if(ids.includes(id)||ids.some(o=>clash(o,id)))continue;const want=ids.concat(id);
+      for(let k=0;k<DAILY_TRIES&&!found;k++){const sd=hashStr('ink-before-dark-'+key+'-'+want.join('+')+'-'+k),keep=DIFF;let bay=null;
+        try{DIFF=dailyDiff(want);try{bay=genBay(sd,60);}catch(e){}if(bay&&!fairBay(bay))bay=null;}finally{DIFF=keep;}
+        if(bay)found={seed:sd,ids:want,lv:n};yield out;}
+      if(found)break;}
+    if(!found)break;ids.push(found.ids[n-1]);out.push(found);}
+  return out;}
+function dailyPlans(key,top){if(_plans[key])return _plans[key];const g=dailySearch(key,top);let r;do r=g.next();while(!r.done);return(_plans[key]=r.value);}
+// the same search a slice at a time (about 40 ms a slice); then(plans) once all three levels are found
+const _wait={};
+function dailyPlansSoon(key,then,top){if(_plans[key]){then(_plans[key]);return;}if(_wait[key]){_wait[key].push(then);return;}_wait[key]=[then];const g=dailySearch(key,top);
+  const go=()=>{const t0=performance.now();let r;do r=g.next();while(!r.done&&performance.now()-t0<40);
+    if(!r.done){setTimeout(go,0);return;}_plans[key]=r.value;const fs=_wait[key];delete _wait[key];for(const f of fs)f(r.value);};setTimeout(go,0);}
+const DAILY_TRIES=4;
 const FLOOR_K=[1,.8,.7];function bottle(bay,ni){return Math.max(bay.sumW*CFG.RATION[ni]*bay.inkMul,bay.inkFloor*FLOOR_K[ni]);}
 
 /* ---------- utils ---------- */
@@ -243,8 +304,8 @@ const CSPAN=W+320; // a cloud bank comes round again after this far
 function inRock(q,x,y){const dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy);if(d>q.rmax)return false;const n=q.rad.length;
   let a=Math.atan2(dy,dx);if(a<0)a+=Math.PI*2;const f=a/(Math.PI*2)*n,i=Math.floor(f)%n,j=(i+1)%n,t=f-Math.floor(f);
   return d<q.rad[i]*(1-t)+q.rad[j]*t;}
-function genBay(seed){
-  for(let a=0;a<300;a++){const b=tryBay((seed+a*7919)>>>0);if(b){b.seed=seed>>>0;return b;}}
+function genBay(seed,tries){
+  for(let a=0;a<(tries||300);a++){const b=tryBay((seed+a*7919)>>>0);if(b){b.seed=seed>>>0;return b;}}
   throw new Error('bay generation failed for seed '+seed);}
 function tryBay(seed){
   rnd=mulberry32(seed);
@@ -712,7 +773,7 @@ const sNum=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo
 function cleanSave(m){
   const lay=sNum(m.layout,0,LAYOUT,0),from=i=>lay<LAYOUT&&LAYOUT_FROM[i]!=null?LAYOUT_FROM[i]:i;
   const o={schema:SCHEMA,layout:LAYOUT,muted:m.muted===true,bays:sNum(m.bays,0,1e9,0),nightsHome:sNum(m.nightsHome,0,1e9,0),nights:sNum(m.nights,0,1e9,0),daily:{}};
-  const d=sObj(m.daily);let n=0;for(const k of Object.keys(d)){const v=d[k];if(n<4000&&DAY_RE.test(k)&&v&&typeof v==='object'){o.daily[k]={home:sNum(v.home,0,3,0),strikes:sNum(v.strikes,0,999,0)};n++;}}
+  const d=sObj(m.daily);let n=0;for(const k of Object.keys(d)){const v=d[k];if(n<4000&&DAY_RE.test(k)&&v&&typeof v==='object'){const home=sNum(v.home,0,3,0);o.daily[k]={home,strikes:sNum(v.strikes,0,999,0),lv:v.lv==null?(home>=2?1:0):sNum(v.lv,0,3,0),t:[0,1,2].map(i=>Array.isArray(v.t)?sNum(v.t[i],-1,3,-1):-1)};n++;}}
   for(let i=0;i<COASTS.length;i++){const b=sObj(m[SKEY(from(i))]).bays;
     o[SKEY(i)]={bays:(Array.isArray(b)?b.slice(0,COAST_N):[]).map(r=>r&&typeof r==='object'?{lamps:sNum(r.lamps,0,3,0),dry:r.dry===true,tries:sNum(r.tries,0,1e6,0),spare:r.spare===true,first:r.first===true}:null)};}
   const inv=sObj(m.inv);o.inv={ink:sNum(inv.ink,0,999,0),light:sNum(inv.light,0,999,0),tide:sNum(inv.tide,0,999,0)};
@@ -741,7 +802,7 @@ async function loadMeta(){let raw=await Store.get(SAVE_KEY);
 function saveMeta(){META.stamp=Date.now();const j=JSON.stringify(META);Store.set(SAVE_KEY,j);Native.vaultSoon(j);}
 
 /* ---------- game state ---------- */
-const S={phase:'title',bay:null,chart:null,ni:0,dark:1,duskT:0,began:false,wait:0,N:null,results:[],label:'',daily:false,
+const S={phase:'title',bay:null,chart:null,ni:0,dark:1,duskT:0,began:false,wait:0,N:null,results:[],label:'',daily:false,lv:0,mechs:[],
   dawnT:0,full:false,ff:false,shake:0,rings:[],stroke:null,toldBlank:false,toldRed:false,dayKey:''};
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const TS=2,truthCv=document.createElement('canvas'),wakeCv=document.createElement('canvas'),landCv=document.createElement('canvas'),baseCv=document.createElement('canvas');
@@ -765,6 +826,10 @@ function dayKey(){return dkey(new Date());}
 function dayBack(n){const d=new Date();d.setDate(d.getDate()-n);return dkey(d);}
 const kept=k=>!!META.daily[k]||!!(META.lay&&META.lay[k]);
 function logRun(){let n=0,i=META.daily[dayBack(0)]?0:1;while(n<4000&&kept(dayBack(i))){n++;i++;}return n;}
+// Lanterns: a day of the log is worth the hardest of tonight's bays on which she came home two nights of three (Easy 1, Medium 2, Hard 3).
+const lanternsOn=k=>META.daily[k]?META.daily[k].lv||0:0;
+function logLanterns(){let n=0,i=META.daily[dayBack(0)]?0:1,g=0;while(g++<4000&&kept(dayBack(i))){n+=lanternsOn(dayBack(i));i++;}return n;}
+const LANT=['\u25cf','\u2460','\u2461','\u2462'];
 function layUp(){if(META.layDays==null)META.layDays=1;if(!META.lay)META.lay={};if(kept(dayBack(0)))return;
   let g=0;while(g<8&&!kept(dayBack(1+g)))g++;
   if(g>0&&g<=META.layDays&&kept(dayBack(1+g))){for(let i=1;i<=g;i++)META.lay[dayBack(i)]=1;META.layDays-=g;saveMeta();}}
@@ -776,11 +841,11 @@ function keepLog(){const run=logRun();META.bestRun=Math.max(META.bestRun||0,run)
   plog('D',run);saveMeta();return msg+'.';}
 function showLog(){const e=$('logline');if(!e)return;layUp();const run=logRun(),best=Math.max(META.bestRun||0,run),done=!!META.daily[dayBack(0)];
   if(!best&&!done){e.textContent='Draw tonight’s bay to open the log.';return;}
-  let strip='';for(let i=6;i>=0;i--){const k=dayBack(i);strip+=META.daily[k]?'●':(META.lay&&META.lay[k])?'◐':i===0?'◌':'○';}
+  let strip='';for(let i=6;i>=0;i--){const k=dayBack(i);strip+=META.daily[k]?LANT[lanternsOn(k)]:(META.lay&&META.lay[k])?'◐':i===0?'◌':'○';}
   const lay=META.layDays||0;
   // built as nodes, not parsed as markup: these figures come from the save
   const b=document.createElement('b'),t=document.createElement('span');b.textContent=strip;
-  t.textContent=' \u00a0 '+(run?run+(run===1?' night':' nights')+' running':'The log starts again tonight')+(best>run?' · best '+best:'')+(lay?' · '+lay+(lay===1?' lay day':' lay days')+' in hand':'')+(done?'':' · tonight’s bay is waiting');
+  const lt=logLanterns();t.textContent=' \u00a0 '+(run?run+(run===1?' night':' nights')+' running'+(lt?' · '+lt+(lt===1?' lantern':' lanterns'):''):'The log starts again tonight')+(best>run?' · best '+best:'')+(lay?' · '+lay+(lay===1?' lay day':' lay days')+' in hand':'')+(done?'':' · tonight’s bay is waiting');
   e.textContent='';e.appendChild(b);e.appendChild(t);}
 // Coast 1: ten seeds chosen by the bench so that on every bay a blank chart loses and a perfect chart brings her home all three nights.
 // Each coast: ten seeds chosen by the bench so that on every bay a blank chart loses and a perfect chart brings her home all three nights.
@@ -805,21 +870,43 @@ function setDev(on){DEV=!!on;try{if(DEV)localStorage.setItem('ibd_dev','1');else
 function devMark(){const f=$('fine');if(f){f.textContent=f.textContent.replace(/ \u00b7 DEV$/,'')+(DEV?' \u00b7 DEV':'');}}
 const bayOpen=i=>DEV||i===0||bayRec(i-1).lamps>=2;
 const lampsOn=st=>st.bays.reduce((a,r)=>a+(r?r.lamps||0:0),0);
-function startBay(daily,seed,ci){
+// plan: one of dailyPlans' levels, for tonight's bay (daily) or a practice bay (not daily). Tonight's bay with no plan is its Easy level.
+function startBay(daily,seed,ci,plan){
   S.daily=!!daily;S.dayKey=dayKey();S.ci=ci!=null?ci:null;
-  if(S.co==null)S.co=0;DIFF=S.ci!=null?coastDiff(S.ci,S.co):DEF;
-  const sd=S.ci!=null?coastSeed(S.ci):seed!=null?seed>>>0:(daily?hashStr('ink-before-dark-'+S.dayKey):(Math.random()*4294967296)>>>0);
-  S.bay=genBay(sd);S.label=S.ci!=null?'coast '+(S.co+1)+' · bay '+(S.ci+1):daily?S.dayKey:sd.toString(36);
+  if(S.daily&&!plan&&S.ci==null){const ps=dailyPlans(S.dayKey);plan=ps[0]||null;}
+  S.lv=plan?plan.lv:0;S.mechs=plan?plan.ids.slice():[];
+  if(S.co==null)S.co=0;DIFF=S.ci!=null?coastDiff(S.ci,S.co):plan?dailyDiff(plan.ids):DEF;
+  const sd=S.ci!=null?coastSeed(S.ci):plan?plan.seed:seed!=null?seed>>>0:(daily?hashStr('ink-before-dark-'+S.dayKey):(Math.random()*4294967296)>>>0);
+  S.bay=genBay(sd);S.label=S.ci!=null?'coast '+(S.co+1)+' · bay '+(S.ci+1):(daily?S.dayKey:sd.toString(36))+(S.lv?' · '+LEVELS[S.lv-1]:'');
+  $('daily').style.display='none';
   paintTruth(S.bay);
   el.title.style.display='none';$('coast').style.display='none';el.hud.classList.remove('hide');
   $('bLeave').classList.remove('hide');$('bOver').classList.remove('hide');$('bLeave').innerHTML=S.ci!=null?'&lsaquo; Coast':'&lsaquo; Leave';
-  plog('B',S.ci!=null?S.co+1:0,S.ci!=null?S.ci+1:(S.daily?-1:0));
+  plog('B',S.ci!=null?S.co+1:0,S.ci!=null?S.ci+1:(S.daily?-Math.max(1,S.lv):0));
   restartBay();}
 // Start over: the same bay from its first dusk, with a blank chart.
 function restartBay(){if(!S.bay)return;S.iceT=0;S.spareMin=1;S.chart=newChart(S.bay);S.ni=0;S.results=[];S.full=false;S.toldRed=false;S.wasGuided=false;S.N=null;disarm();startDusk();}
 function leave(){if(S.phase==='dusk'||S.phase==='night')plog('Q',S.ni+1,S.phase==='dusk'?0:1);S.phase='title';timers.length=0;S.N=null;setSea(0);setPen(0);caption('','');buttons([]);hint('');disarm();
   el.hud.classList.add('hide');$('bLeave').classList.add('hide');$('bOver').classList.add('hide');
-  if(S.ci!=null)showCoast();else{$('coast').style.display='none';el.title.style.display='flex';showLog();}}
+  if(S.ci!=null)showCoast();else if(S.lv)showDaily();else{$('coast').style.display='none';el.title.style.display='flex';showLog();}}
+// Tonight's bay: three levels of the one day's bay. The levels are found by dailySearch, a slice at a time, while the screen is up.
+let DLV=0; // the level last chosen, which Another bay keeps to
+function showDaily(){S.phase='title';el.title.style.display='none';$('coast').style.display='none';$('daily').style.display='flex';const k=dayKey();
+  $('dBlurb').textContent='One bay tonight, the same for everyone. Each level adds a complication from the coasts: one, two or three. Bring her home two nights of three to light its lanterns.';
+  $('dFine').textContent='Another bay: a new bay at the level you last chose, for practice. It does not count for the log.';$('dFine').className='fine2';
+  renderDaily(k,_plans[k]||null);if(!_plans[k])dailyPlansSoon(k,p=>{if($('daily').style.display==='flex'&&S.phase==='title')renderDaily(k,p);});}
+function renderDaily(k,plans){const box=$('dLv'),r=META.daily[k];box.textContent='';
+  for(let lv=1;lv<=3;lv++){const P=plans&&plans[lv-1],b=document.createElement('button');b.className='lv'+(lv===(DLV||1)?' pri':'');
+    // built as nodes: the record comes from the save
+    const add=(c,t)=>{const e=document.createElement('span');e.className=c;e.textContent=t;b.appendChild(e);};
+    add('nm',LEVELS[lv-1]);add('ln','\u25c6'.repeat(lv)+'\u25c7'.repeat(3-lv));
+    add('cx',P?P.ids.map(id=>MECH[id].name).join(' · '):plans?'No fair bay tonight':'Charting\u2026');
+    const t=r&&r.t?r.t[lv-1]:-1,lit=r&&r.lv>=lv;add('st',(t>=0?'First try: home '+t+'/3':'Not yet sailed')+(lit?' · lit':''));
+    if(!P)b.disabled=true;else b.onclick=()=>{audio();DLV=lv;startBay(true,null,null,P);};box.appendChild(b);}
+  $('dAny').disabled=!plans;$('dAny').textContent='Another bay \u00b7 '+LEVELS[(DLV||1)-1];}
+// a practice bay: a fresh draw of complications at the level last chosen, made fair the same way, and no log
+function practiceBay(lv){lv=lv||DLV||1;DLV=lv;const key='practice-'+((Math.random()*4294967296)>>>0);hint('Charting another bay\u2026');
+  dailyPlansSoon(key,ps=>{hint('');delete _plans[key];const P=ps[lv-1]||ps[ps.length-1];if(P)startBay(false,null,null,P);else startBay(false);},lv);}
 function showCoast(){S.phase='title';if(S.co==null)S.co=0;el.title.style.display='none';$('coast').style.display='flex';
   const NC2=COASTS.length,nx=(S.co+1)%NC2,pv=(S.co+NC2-1)%NC2,C=COASTS[S.co],other=COASTS[nx],have=nx>0?lampsOn(STORES()[nx-1]):0,locked=!DEV&&nx>0&&have<other.need&&!STORES()[nx].bays.some(Boolean);S.nextCo=nx;S.prevCo=pv;
   const pLock=!DEV&&pv>0&&lampsOn(STORES()[pv-1])<12&&!STORES()[pv].bays.some(Boolean);$('bPrev').textContent='\u2039 '+COASTS[pv].name;$('bPrev').disabled=pLock;$('bPrev').style.opacity=pLock?.4:1;$('bPrev').style.display=S.co===0&&pLock?'none':'';
@@ -856,7 +943,7 @@ function openWheel(){const d=$('wDisc');if(!d.firstChild)WHEEL.forEach((w,i)=>{c
    Every call here does nothing in a browser. Inside the Capacitor shell it reaches four plugins: Haptics,
    NativePurchases (StoreKit 2), and this project's own GameCenter and Vault (native/ibd-native).
    None of them is needed to play: if a plugin is missing or fails, the game carries on without it. */
-const PRODUCT_NOADS='com.inkbeforedark.game.removeads',BOARD_DAILY='com.inkbeforedark.game.tonight';
+const PRODUCT_NOADS='com.inkbeforedark.game.removeads',BOARDS=['com.inkbeforedark.game.tonight.easy','com.inkbeforedark.game.tonight.medium','com.inkbeforedark.game.tonight.hard'],board=lv=>BOARDS[clamp((lv||1)-1,0,2)];
 const Native={
   get on(){return!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());},
   P(n){return this.on&&window.Capacitor.Plugins?window.Capacitor.Plugins[n]||null:null;},
@@ -871,8 +958,8 @@ const Native={
   score(results){let p=0;for(const r of results)p+=(r.made?1000+Math.round(clamp(r.margin,0,30)*10):0)-r.strikes*50;return Math.max(0,p);},
   // silent: only ask whether the player is already signed in; never put Game Center's sign-in sheet in front of them unasked
   async gcSignIn(silent){const g=this.P('GameCenter');if(!g)return false;try{const r=await Promise.race([g.signIn({silent:!!silent}),new Promise(res=>setTimeout(()=>res(null),silent?6000:35000))]),ok=!!(r&&r.signedIn);if(ok!==!!META.gc){META.gc=ok;saveMeta();}return ok;}catch(e){return false;}},
-  async gcSubmit(points){const g=this.P('GameCenter');if(!g||!(await this.gcSignIn(true)))return false;try{const r=await g.submitScore({leaderboardID:BOARD_DAILY,score:points});return!!(r&&r.submitted);}catch(e){return false;}},
-  async gcShow(){const g=this.P('GameCenter');if(!g||!(await this.gcSignIn(false)))return false;try{const r=await g.showLeaderboard({leaderboardID:BOARD_DAILY});return!!(r&&r.shown);}catch(e){return false;}},
+  async gcSubmit(points,lv){const g=this.P('GameCenter');if(!g||!(await this.gcSignIn(true)))return false;try{const r=await g.submitScore({leaderboardID:board(lv),score:points});return!!(r&&r.submitted);}catch(e){return false;}},
+  async gcShow(lv){const g=this.P('GameCenter');if(!g||!(await this.gcSignIn(false)))return false;try{const r=await g.showLeaderboard({leaderboardID:board(lv)});return!!(r&&r.shown);}catch(e){return false;}},
   // the one purchase: no adverts between charts. The supply wheel stays, because watching it is the player's own choice.
   // Ownership follows the App Store, not the save. The saved flag only carries the store's answer from one launch to the next:
   // the store switches it on, and it goes off again once the store has answered "not owned" on three separate days (a refund,
@@ -896,7 +983,7 @@ function nativeLine(){const row=$('storeRow');if(!row)return;row.style.display=N
   $('bNoAds').textContent=META.noAds?'Ads between charts removed':noAdsLabel();$('bRestore').style.display=META.noAds?'none':'';}
 $('bNoAds').onclick=e=>{e.preventDefault();if(META.noAds)return;audio();$('bNoAds').textContent='Asking the App Store…';Native.buy().then(ok=>{nativeLine();if(!ok)$('bNoAds').textContent='Not bought · '+noAdsLabel();});};
 $('bRestore').onclick=e=>{e.preventDefault();$('bRestore').textContent='Checking…';Native.restore().then(ok=>{nativeLine();$('bRestore').textContent=ok?'Restored':'Nothing to restore';});};
-$('bBoard').onclick=e=>{e.preventDefault();audio();Native.gcShow().then(ok=>{$('bBoard').textContent=ok?'Tonight’s leaderboard':'Game Center is not signed in';});};
+$('bBoard').onclick=e=>{e.preventDefault();audio();Native.gcShow(DLV||1).then(ok=>{$('bBoard').textContent=ok?'Tonight’s leaderboard':'Game Center is not signed in';});};
 // "Ad privacy choices": Google's own form for changing a consent answer. Its SDK has to be asked once in a session before the form can load.
 $('bAdOpt').onclick=e=>{e.preventDefault();if(!Ads.plugin)return;(async()=>{try{if(!Ads.asked)await Ads.consent(false);await Ads.plugin.showPrivacyOptionsForm();Ads.mayAsk=false;await Ads.consent(false);}catch(_){}})();};
 // Ads. One interface for the whole game. On the web it is a five-second placeholder and no interstitials;
@@ -1026,7 +1113,14 @@ function startDawn(){
 function finish(){plog('F',S.results.filter(r=>r.made).length);Ads.askTracking();S.marks=[];
   const home=S.results.filter(r=>r.made).length,strikes=S.results.reduce((a,r)=>a+r.strikes,0);
   S.share='Ink Before Dark · bay '+S.label+' · home '+home+'/3 · '+S.results.map(r=>r.made?'●':'○').join('')+' · '+strikes+' found in the dark';
-  META.bays++;let logMsg='';if(S.daily&&!META.daily[S.dayKey]){META.daily[S.dayKey]={home,strikes};if(S.dayKey===dayKey()){logMsg=keepLog();Native.gcSubmit(Native.score(S.results));}}saveMeta();
+  // tonight's bay: the first finish of the day keeps the log; the first finish at each level goes to that level's leaderboard;
+  // two nights home lights the level's lanterns. A finish after midnight is recorded for the night it began, and keeps nothing.
+  META.bays++;let logMsg='';if(S.daily&&S.lv){const k=S.dayKey,fresh=!META.daily[k],r=META.daily[k]||(META.daily[k]={home,strikes,lv:0,t:[-1,-1,-1]});
+    const firstLv=r.t[S.lv-1]<0,was=r.lv;if(firstLv)r.t[S.lv-1]=home;if(home>=2&&S.lv>r.lv)r.lv=S.lv;
+    if(k===dayKey()){if(fresh)logMsg=keepLog();if(firstLv)Native.gcSubmit(Native.score(S.results),S.lv);
+      if(r.lv>was)logMsg=(logMsg?logMsg+' ':'')+(r.lv===1?'One lantern':['','One','Two','Three'][r.lv]+' lanterns')+' lit for tonight.';
+      else if(home<2&&r.lv<S.lv)logMsg=(logMsg?logMsg+' ':'')+'Two nights home lights '+(S.lv===1?'its lantern':'its '+S.lv+' lanterns')+'.';}}
+  saveMeta();
   const VERDICT=['Odile has taken work ashore.','Odile is drawing her own chart.','Odile will take yours, and a lantern.','Odile would sail it blind.'];
   el.cap.lastElementChild.innerHTML+='<br>Home '+home+' of 3 nights. '+VERDICT[home]+(logMsg?'<br><i>'+logMsg+'</i>':'');
   const copy=['Copy result',()=>{const b=el.btns.lastElementChild;try{navigator.clipboard.writeText(S.share).then(()=>{b.textContent='Copied';},()=>{b.textContent=S.share;});}catch(e){b.textContent=S.share;}}];
@@ -1034,7 +1128,8 @@ function finish(){plog('F',S.results.filter(r=>r.made).length);Ads.askTracking()
     for(let i=0;i<S.ci;i++)if(!CS().bays[i])CS().bays[i]={lamps:0,dry:false,tries:0};saveMeta();
     el.cap.lastElementChild.innerHTML+='<br><i>Lamps lit in this bay: '+'\u25cf'.repeat(r.lamps)+'\u25cb'.repeat(3-r.lamps)+(r.lamps>was?' (new best)':'')+(S.marks.length?' \u00b7 earned: '+S.marks.join(', '):'')+(S.ci<COAST_N-1&&r.lamps<2?' \u00b7 two open the next bay':'')+'</i>';
     const list=[];if(S.ci<COAST_N-1&&r.lamps>=2)list.push(['Next bay',()=>{if(S.going)return;S.going=true;Ads.between().then(()=>{S.going=false;if(S.phase==='final')startBay(false,null,S.ci+1);});}]);list.push(['Again',()=>restartBay()],['Spin for supplies',()=>openWheel()],['Coast',()=>leave()]);buttons(list);
-  }else buttons([['Another bay',()=>startBay(false)],['Spin for supplies',()=>openWheel()],copy]);
+  }else if(S.daily)buttons([['Tonight\u2019s bay',()=>leave()],['Spin for supplies',()=>openWheel()],copy]);
+  else buttons([['Another bay',()=>practiceBay(S.lv)],['Tonight\u2019s bay',()=>{S.lv=S.lv||1;leave();}],['Spin for supplies',()=>openWheel()]]);
   S.phase='final';
   offerCards((S.dawnIds||[]).concat(S.ci!=null?['lamps']:[],S.ci!=null&&S.marks&&S.marks.length?['marks']:[],logMsg?['log']:[]),{max:2,go:'Go on'});}
 
@@ -1744,8 +1839,9 @@ document.addEventListener('gesturestart',e=>e.preventDefault()); // no pinch-zoo
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));if(window.visualViewport)visualViewport.addEventListener('resize',resize);setTimeout(resize,400);
 // someone who has never played is not shown a map first: the first bay opens, and the map is there when they come back from it
 $('bCoast').onclick=()=>{audio();if(cardsOn()&&!DEV&&!META.nights&&!lampsOn(STORES()[0])){S.co=0;startBay(false,null,0);}else showCoast();};
-$('bDaily').onclick=()=>{audio();startBay(true);};
-$('bRandom').onclick=()=>{audio();startBay(false);};
+$('bDaily').onclick=()=>{audio();showDaily();};
+$('dBack').onclick=()=>{$('daily').style.display='none';el.title.style.display='flex';showLog();};
+$('dAny').onclick=()=>{if($('dAny').disabled)return;audio();$('dAny').disabled=true;$('dAny').textContent='Charting\u2026';practiceBay();};
 
 /* ---------- main loop (fixed timestep) ---------- */
 const DT=1/60;let last=performance.now(),acc=0;
@@ -1758,6 +1854,8 @@ function frame(now){const elp=Math.min(.1,(now-last)/1000);last=now;acc+=elp;
 window.IBD={
   get S(){return S;},CFG,VERSION,showCoast,coastDiff,playSummary,setDev,showLog,logRun,get DEV(){return DEV;},openWheel,useSupply,bottle,get META(){return META;},genBay,newChart,runNight,bench,botSlash,botOmni,
   start(seed){startBay(false,seed);},
+  // tonight's bay at a level (1-3), found synchronously; plans(key) lists a day's levels; daily() opens the picker
+  tonight(lv){const P=dailyPlans(dayKey())[(lv||1)-1];DLV=lv||1;startBay(true,null,null,P);},plans:dailyPlans,dayKey,dailyDiff,fairBay,MECHS,daily:()=>showDaily(),
   bay(co,ci){S.co=co;startBay(false,null,ci);},
   step(sec){if(Cards.open){Cards.t+=(sec||1);render();drawCard();return this.info();}const n=Math.round((sec||1)/DT);for(let i=0;i<n;i++){if(Cards.open)break;update(DT);}render();drawCard();return this.info();},
   Cards,CARDS,CARD_IDS,offerCards,nextCard,feats,Native,Ads,loadMeta,resize,safeArea,get VIEW(){return VIEW;},
@@ -1787,7 +1885,8 @@ if(Ads.native){const f=$('wFine');if(f)f.innerHTML='Watching is always your choi
 if('serviceWorker' in navigator&&!Ads.native&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('bLog').onclick=e=>{e.preventDefault();sendLog();};
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>1800000){META.sessions=(META.sessions||0)+1;plog('S');}});
-loadMeta().then(()=>{META.sessions=(META.sessions||0)+1;plog('S');muted=!!META.muted;const k=dayKey();if(META.daily[k])$('fine').textContent='tonight’s bay, first try: home '+META.daily[k].home+'/3 · M mutes · prototype v'+VERSION;devMark();showLog();cardsLine();Native.boot();});
+loadMeta().then(()=>{META.sessions=(META.sessions||0)+1;plog('S');muted=!!META.muted;const k=dayKey();if(META.daily[k]){const lt=lanternsOn(k);$('fine').textContent='tonight’s bay: '+(lt?LANT[lt]+' '+(lt===1?'lantern':'lanterns')+' lit':'sailed')+' · M mutes · prototype v'+VERSION;}devMark();showLog();cardsLine();Native.boot();
+  setTimeout(()=>{if(S.phase==='title')dailyPlansSoon(dayKey(),()=>{});},1500);}); // tonight's levels, found while the title is up
 requestAnimationFrame(frame);
 </script>
 </body>
