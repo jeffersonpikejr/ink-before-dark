@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ZYidVdt+ui/CrpQOa0qIZ10FV3/2iYg4vvf/JJHFmhQ='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ibMfNNxg4UKM5xoRxdj8cYKSAOPbTE82oGayJMgBgVs='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ink Before Dark</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -153,7 +153,7 @@ button.pri{border-width:2px}
    Sections: config · rng · bay generator · chart · pilot · night sim
              · bots & bench · audio · store · game state · render · input · boot
    ============================================================ */
-const VERSION='0.19.0';
+const VERSION='0.19.1';
 const W=1000,H=640,CELL=8,GW=W/CELL|0,GH=H/CELL|0,NC=GW*GH;
 const CFG={
   DUSK:20,          // seconds of failing light
@@ -177,13 +177,14 @@ function coastDiff(i,co){const t=i/9,L=(a,b)=>a+(b-a)*t;
   if(co===2)return{winding:true,A:L(90,158),lam:L(620,380),w0:L(60,50),islets:Math.round(L(1,4)),spurs:Math.round(L(2,7)),barges:Math.round(L(2,4)),ncur:L(7,13),leg:1,minR:Math.round(L(5,8)),maxR:Math.round(L(7,11)),ex0:0,ex1:0,ink:1,pad:L(.3,.5),cap:true,isl:0,floor:L(560,680),cur:0,river:false};
   if(co>=3){const u=0.35+0.5*t,M=(a,b)=>a+(b-a)*u,d={cur:0,river:false,leg:M(.5,1),minR:Math.round(M(7,12)),maxR:Math.round(M(10,22)),ex0:1,ex1:Math.round(M(1,4)),ink:M(1.6,1.15),pad:M(.6,.2),cap:true,isl:i<3?0:i<7?1:2,floor:M(700,660)};
     const mid=i>=3&&i<7,late=i>=7;let f=1;
-    if(co===3){d.beam=true;if((mid&&i%2)||late){d.cur=L(8,13);f++;}}
-    if(co===4){d.fog=true;if(mid||late){d.dry=2;f++;}if(late){d.cur=10;f++;}}
-    if(co===5){d.floes=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.fog=true;f++;}}
+    if(co===3){d.floes=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.fog=true;f++;}}
+    if(co===4){d.ships=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.dry=2;f++;}}
+    if(co===5){d.fog=true;if(mid||late){d.dry=2;f++;}if(late){d.cur=10;f++;}}
     // winter: ice, and a short day. The sun is down early and the dusk is quick, shorter again each night of the three.
     if(co===6){d.floes=Math.round(L(1,3));d.winter=L(14,11);f++;if(mid||late){d.cur=L(7,10);f++;}}
     if(co===7){d.pirates=1;if(mid){if(i%2)d.fog=true;else d.dry=2;f++;}if(late){d.fog=true;d.dry=2;f+=2;}}
-    if(co===8){d.ships=Math.round(L(2,4));if(mid||late){d.cur=L(7,11);f++;}if(late){d.dry=2;f++;}}
+    // the lighthouse comes late now, so its bays carry the current from the third bay and drying rocks on the last three
+    if(co===8){d.beam=true;if(i>=2){d.cur=L(8,13);f++;}if(late){d.dry=2;f++;}}
     if(co===9){d.six=true;d.cur=L(6,10);d.dry=2;d.pirates=1;d.fog=i>=4;d.floes=i>=6?1:0;d.ships=i>=8?2:0;d.winter=i>=9?16:0;d.ink*=1.75;d.floor*=1.75;f=3;}
     d.floor+=70*(f-1);d.pad+=.3*(f-1)+.2;return d;}
   return{cur:0,river:false,leg:L(.5,1),minR:Math.round(L(7,12)),maxR:Math.round(L(10,22)),ex0:1,ex1:Math.round(L(1,4)),ink:L(1.6,1.15),pad:L(.6,.2),cap:true,isl:i<2?0:i<6?1:2,floor:L(700,660)};}
@@ -401,14 +402,19 @@ function tryBay(seed){
         if(clouds[ni].some(f=>Math.abs(f.y-y)<(f.r+r)*.45&&Math.min(Math.abs(f.x0-x0),CSPAN-Math.abs(f.x0-x0))<(f.r+r)*.6))continue;
         const lobes=[{dx:0,dy:0,r:r*.62}];for(let k=0;k<6;k++){const a=k/6*6.283+q3(-.3,.3);lobes.push({dx:Math.cos(a)*r*.52*q3(.8,1.25),dy:Math.sin(a)*r*.34,r:r*q3(.42,.58)});}
         clouds[ni].push({x0,y,r,sp:sp*q3(.85,1.15),lobes,op:thick()});}}}
-  // ice: each berg drifts down the wind all night and is set adrift so that it lies across her best course when she gets there
-  const bergs=[];for(let m=0;m<(DIFF.floes||0);m++){const ni=m%3,C=courses[ni];for(let t=0;t<300;t++){const P=C[Math.floor(q2(.25,.8)*C.length)],sp=q2(8,12.5),an=Math.atan2(wind.y,wind.x)+q2(-.5,.5),vx=Math.cos(an)*sp,vy=Math.sin(an)*sp,r=q2(17,24);
-      const x0=P.x-vx*P.t,y0=P.y-vy*P.t;let free=true,tEnd=tours[ni].limit+8;
-      for(let u=0;u<=P.t+3;u+=.5)if(!wetR(x0+vx*u,y0+vy*u,r+6)){free=false;break;}if(!free)continue;
-      for(let u=P.t+3;u<=tEnd;u+=.5)if(!wetR(x0+vx*u,y0+vy*u,r+6)){tEnd=u-.5;break;} // then it grounds
-      if(nodes.some(n=>segDist(n.x,n.y,x0,y0,x0+vx*tEnd,y0+vy*tEnd)<r+46))continue;if(bergs.some(b=>Math.hypot(b.x0-x0,b.y0-y0)<90))continue;
-      const rad=[],n=6;for(let k=0;k<n;k++)rad.push(r*q2(.78,1.18));bergs.push({x0,y0,vx,vy,r,tEnd,rad,rot:q2(0,6.28),ni});break;}}
-  if(bergs.length<(DIFF.floes||0))return null;
+  // ice: each berg drifts round a loop of its own at a steady pace, all dusk, all night and all dawn, on one clock for the whole bay, so it is
+  // always in sight and never jumps. The loop crosses one night's best course, and the berg is timed to be at the crossing when she gets
+  // there if the dusks before are used to the end (her own timing will differ: the loop and the pace are on the chart to read).
+  const dl=k=>DIFF.winter?DIFF.winter*[1,.88,.78][k]:CFG.DUSK,iceT0=[];{let t=0;for(let k=0;k<3;k++){t+=dl(k);iceT0.push(t);t+=tours[k].limit+7;}}
+  const bergs=[];for(let m=0;m<(DIFF.floes||0);m++){const ni=m%3,C=courses[ni];for(let t=0;t<300;t++){const P=C[Math.floor(q2(.25,.8)*C.length)],r=q2(15,21),rx=q2(42,100),ry=q2(22,50),er=q2(0,3.1416),a0=q2(0,6.2832),dir=R2()<.5?1:-1,sp=q2(9,13);
+      const ce=Math.cos(er),se=Math.sin(er),off=(a)=>({x:ce*rx*Math.cos(a)-se*ry*Math.sin(a),y:se*rx*Math.cos(a)+ce*ry*Math.sin(a)}),o0=off(a0),cx=P.x-o0.x,cy=P.y-o0.y;
+      let per=0,pv=off(0);for(let k=1;k<=48;k++){const q=off(k/48*6.2832);per+=Math.hypot(q.x-pv.x,q.y-pv.y);pv=q;}const T=per/sp;
+      let free=true;for(let k=0;k<48&&free;k++){const q=off(k/48*6.2832),x=cx+q.x,y=cy+q.y;if(!wetR(x,y,r+3)||nodes.some(n=>Math.hypot(n.x-x,n.y-y)<r+40))free=false;}if(!free)continue;
+      const nb={cx,cy,rx,ry,er,dir,T,aph:a0-dir*6.2832*(iceT0[ni]+P.t)/T,r,ni};
+      // loops may cross, but two bergs never meet: checked over the whole of the three nights and the dawns between
+      if(bergs.some(b=>{for(let t=0;t<iceT0[2]+tours[2].limit+8;t+=.5){const p=bergPos(b,t),q=bergPos(nb,t);if(Math.hypot(p.x-q.x,p.y-q.y)<b.r+r+8)return true;}return false;}))continue;
+      const rad=[],n=6;for(let k=0;k<n;k++)rad.push(r*q2(.78,1.18));nb.rad=rad;nb.rot=q2(0,6.28);bergs.push(nb);break;}}
+  if(bergs.length<Math.min(DIFF.floes||0,2))return null; // a crowded late bay may fit fewer loops than asked, never fewer than two
   // ships: lanes run harbour to harbour, round whatever lies between, and are timed so that a ship is on her best course when she crosses
   const lanes=[];if(DIFF.ships){const cand=[];
     for(let i=0;i<lamps.length;i++)for(let j=0;j<lamps.length;j++){if(i===j)continue;const a=lamps[i],b=lamps[j],pp=planPath(hardAll,null,a,b);if(pp.length===2&&!los(hardAll,null,a.x,a.y,b.x,b.y))continue;
@@ -454,7 +460,7 @@ function tryBay(seed){
   let beam=null;if(DIFF.beam){const R4=mulberry32((seed^0x1e7a4c55)>>>0),bx=430+140*R4();beam={x:bx,y:Math.max(16,topC(bx)-18),ph:R4()*6.2832};
     if(tours.some(T=>T.best<10))return null;} // three lamps bunched in one corner leave nothing to chart
   const sumW=rocks.reduce((a,q)=>a+2*q.r,0);
-  return{pirates,beam,barges,winter:DIFF.winter||0,topC,leftC,rightC,isLand,lamps,starts,rocks,rockCells,solid,rid,hard,tours,sumW,inkMul:DIFF.ink,inkFloor:DIFF.floor,isles,shore,topB,leftB,rightB,piece,pieceCells,rx,cur:curV,nightCur,clouds,decoys,bergs,lanes,courses,wind,six:!!DIFF.six,botC,botB,winding:!!DIFF.winding,hdg0:DIFF.winding?0:-Math.PI/2};}
+  return{iceT0,pirates,beam,barges,winter:DIFF.winter||0,topC,leftC,rightC,isLand,lamps,starts,rocks,rockCells,solid,rid,hard,tours,sumW,inkMul:DIFF.ink,inkFloor:DIFF.floor,isles,shore,topB,leftB,rightB,piece,pieceCells,rx,cur:curV,nightCur,clouds,decoys,bergs,lanes,courses,wind,six:!!DIFF.six,botC,botB,winding:!!DIFF.winding,hdg0:DIFF.winding?0:-Math.PI/2};}
 
 /* ---------- the chart (what you drew, and what the bay added in red) ---------- */
 function newChart(bay){const c={ink:0,spent:0,strokes:[],marks:new Set(),inkNear:new Uint8Array(NC),known:new Uint8Array(NC),knownHard:new Uint8Array(NC),reds:new Set(),scars:[],shown:new Set(),lanes:new Set(),lanesRed:new Set(),pw:new Set(),bay:bay||null};
@@ -508,7 +514,7 @@ function cloudCover(cl,t,x,y){let see=1;for(const f of cl){const cx=cloudX(f,t);
 // a barge goes bank to bank and back, without stopping; a strike is a point inside its hull (and a few units of water round it)
 function bargePos(g,t){const m=(g.v*Math.max(0,t))%(2*g.L),f=m<g.L?m/g.L:2-m/g.L;return{x:g.x0+(g.x1-g.x0)*f,y:g.y0+(g.y1-g.y0)*f};}
 function inBarge(g,p,x,y,pad){const dx=x-p.x,dy=y-p.y,c=Math.cos(g.ang),s=Math.sin(g.ang),lx=(dx*c+dy*s)/(g.a+pad),ly=(-dx*s+dy*c)/(g.b+pad);return lx*lx+ly*ly<1;}
-function bergPos(b,t){const u=clamp(t,0,b.tEnd);return{x:b.x0+b.vx*u,y:b.y0+b.vy*u};}
+function bergPos(b,t){const a=b.aph+b.dir*6.2832*t/b.T,ce=Math.cos(b.er),se=Math.sin(b.er),u=b.rx*Math.cos(a),v=b.ry*Math.sin(a);return{x:b.cx+ce*u-se*v,y:b.cy+se*u+ce*v};}
 function lanePt(L,sd){const f=clamp(sd,0,L.len)/L.st,i=Math.min(L.s.length-2,Math.floor(f)),u=f-i,a=L.s[i],b=L.s[i+1];return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};}
 // a ship is a short hull on its lane; within a length of either harbour it is alongside and harms no one
 function shipSeg(L,j,t){const sd=((L.ph+L.sp*t+j*L.gap)%L.len+L.len)%L.len;if(sd<44||sd>L.len-44)return null;const a=lanePt(L,sd-19),b=lanePt(L,sd+19);return{ax:a.x,ay:a.y,bx:b.x,by:b.y,x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
@@ -519,7 +525,7 @@ function laneInked(c,L){if(!c.strokes.length)return false;if(!c._lk)c._lk=new Ma
   for(const p of L.s){let hit=false;for(const st of c.strokes){if(st.length<=2)continue;for(let i=2;i<st.length&&!hit;i+=2)if(segDist(p.x,p.y,st[i-2],st[i-1],st[i],st[i+1])<6)hit=true;if(hit)break;}if(hit&&++n>=LANE_TRACE)break;}
   const on=n>=LANE_TRACE;c._lk.set(L,{sp:c.spent,on});return on;}
 function liveAt(bay,N,ci){const v=bay.solid[ci];if(!v)return false;const r=bay.rid[ci];if(r===255)return true;const q=bay.rocks[r-1];return N.ni>=(q.from||0)&&(q.after==null||N.lamps>=q.after);}
-function nightNew(bay,chart,ni){const tour=bay.tours[ni];
+function nightNew(bay,chart,ni,bt0){const tour=bay.tours[ni];
   // a false light she has not been warned of is a stop she makes before the true one
   const stops=[];tour.stops.forEach((L,k)=>{for(const F of bay.decoys[ni])if(F.stop===k&&!chart.inkNear[cellAt(F.x,F.y)])stops.push({x:F.x,y:F.y,px:F.px,py:F.py,false:true});stops.push(L);});
   // a lane your ink touches is on her chart: she will give way to its ships
@@ -527,7 +533,7 @@ function nightNew(bay,chart,ni){const tour=bay.tours[ni];
   // a pirate ship your ink touches is on her chart: she keeps out of its sight from then on
   (bay.pirates||[]).forEach((P,k)=>{if(chart.pw.has(k)||!pirateInked(chart,P))return;chart.pw.add(k);
     for(let i=0;i<NC;i++)if(Math.hypot((i%GW)*CELL+CELL/2-P.x,((i/GW)|0)*CELL+CELL/2-P.y)<P.R+CLR_P)chart.known[i]=1;chart.knownHard=dilate(chart.known);});
-  const N={pir:(bay.pirates||[]).map(P=>({x:P.x,y:P.y,m:0})),ni,pos:{x:tour.start.x,y:tour.start.y},hdg:bay.hdg0!=null?bay.hdg0:-Math.PI/2,stop:0,stops,lamps:0,need:tour.stops.length,imm:[],immL:[],immB:[],path:null,pi:1,t:0,limit:tour.limit,
+  const N={bt0:bt0!=null?bt0:(bay.iceT0?bay.iceT0[ni]:0),pir:(bay.pirates||[]).map(P=>({x:P.x,y:P.y,m:0})),ni,pos:{x:tour.start.x,y:tour.start.y},hdg:bay.hdg0!=null?bay.hdg0:-Math.PI/2,stop:0,stops,lamps:0,need:tour.stops.length,imm:[],immL:[],immB:[],path:null,pi:1,t:0,limit:tour.limit,
     strikes:0,stun:0,done:false,made:false,track:[{x:tour.start.x,y:tour.start.y}],hits:[],events:[],lit:[]};
   replan(N,chart);return N;}
 function replan(N,chart){const tgt=N.stops[N.stop];
@@ -549,7 +555,7 @@ function nightStep(N,bay,chart,dt){
     N.hdg=Math.atan2(dy,dx);
     const ci=cellAt(nx,ny);
     // ice adrift: it is not where you saw it
-    let mhit=-1;for(let k=0;k<bay.bergs.length;k++){if(N.t<(N.imm[k]||0))continue;const b=bay.bergs[k],q=bergPos(b,N.t);if(Math.hypot(q.x-nx,q.y-ny)<b.r+5){mhit=k;break;}}
+    let mhit=-1;for(let k=0;k<bay.bergs.length;k++){if(N.t<(N.imm[k]||0))continue;const b=bay.bergs[k],q=bergPos(b,N.bt0+N.t);if(Math.hypot(q.x-nx,q.y-ny)<b.r+5){mhit=k;break;}}
     if(mhit>=0){N.strikes++;N.stun=CFG.STRIKE_T;N.imm[mhit]=N.t+4;N.hits.push({x:nx,y:ny,rock:null,mover:mhit,berg:mhit,ti:N.track.length-1});N.events.push({k:'strike',x:nx,y:ny,mover:true,berg:mhit,t:N.t,hdg:N.hdg});return;}
     // barges adrift: unlit, and never where they were a moment ago
     for(let k=0;k<(bay.barges||[]).length;k++){const g=bay.barges[k];if(N.ni<g.from||N.t<(N.immB[k]||0))continue;
@@ -614,7 +620,7 @@ function botOmni(bay,c,ni){for(const F of bay.decoys[ni])botLine(c,F.x-4,F.y,F.x
     if(!hit)break;
     if(hit.lane!=null){if(!laneMark(bay,c,hit.lane,ni))break;continue;}
     if(hit.berg!=null){ // a stroke across her course where the ice will be when she gets there, wide enough to carry her round it
-      const b=bay.bergs[hit.berg],q=bergPos(b,hit.t+.4),dx=Math.cos(hit.hdg),dy=Math.sin(hit.hdg),h=b.r+10+g*4;if(!botLine(c,q.x+dy*h,q.y-dx*h,q.x-dy*h,q.y+dx*h))break;continue;}
+      const b=bay.bergs[hit.berg],q=bergPos(b,N.bt0+hit.t+.4),dx=Math.cos(hit.hdg),dy=Math.sin(hit.hdg),h=b.r+10+g*4;if(!botLine(c,q.x+dy*h,q.y-dx*h,q.x-dy*h,q.y+dx*h))break;continue;}
     if(hit.pirate!=null){const P=bay.pirates[hit.pirate];if(!botLine(c,P.x-4,P.y,P.x+4,P.y))break;continue;}
     if(hit.barge!=null){ // a short stroke across her course where the barge will be, so she passes on the far side of it
       const gb=bay.barges[hit.barge],q=bargePos(gb,hit.t+.3),dx=Math.cos(hit.hdg),dy=Math.sin(hit.hdg),h=gb.b+8+g*4;if(!botLine(c,q.x+dy*h,q.y-dx*h,q.x-dy*h,q.y+dx*h))break;continue;}
@@ -679,7 +685,8 @@ const Store={backend:'mem',mem:{},
   async set(k,v){try{if(this.backend==='ws'){await window.storage.set(k,v);return;}if(this.backend==='ls'){localStorage.setItem(k,v);return;}}catch(e){}this.mem[k]=v;}};
 Store.init();
 const SAVE_KEY='ibd_save',SCHEMA=1;
-let META={schema:SCHEMA,muted:false,bays:0,nightsHome:0,nights:0,daily:{},coast:{bays:[]},coast2:{bays:[]},coast3:{bays:[]},inv:{ink:0,light:0,tide:0},cards:{off:false,seen:{}}};
+const LAYOUT=2,LAYOUT_FROM=[0,1,2,5,8,4,6,7,3,9];
+let META={schema:SCHEMA,layout:LAYOUT,muted:false,bays:0,nightsHome:0,nights:0,daily:{},coast:{bays:[]},coast2:{bays:[]},coast3:{bays:[]},inv:{ink:0,light:0,tide:0},cards:{off:false,seen:{}}};
 // The play log. It answers one question: do people come back? It lives on the device and goes nowhere
 // unless the player presses "Send play log", which hands them a text to paste to the developer.
 function plog(k,a,b){if(!META.log)META.log=[];META.log.push([Math.round(Date.now()/1000),k,a==null?0:a,b==null?0:b]);if(META.log.length>800)META.log.splice(0,META.log.length-800);saveMeta();}
@@ -700,10 +707,13 @@ function sendLog(){const sm=playSummary(),txt='INK BEFORE DARK play log\n'+Objec
 // cleanSave copies only the fields the game knows, each forced to its type and range, and drops the rest, so a damaged or
 // doctored save can neither put markup on the page nor stop the game from starting. A new save field must be added here.
 const sNum=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):d,sObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},DAY_RE=/^\d{4}-\d{2}-\d{2}$/,sDay=v=>typeof v==='string'&&DAY_RE.test(v)?v:'';
+// v0.19.1 put the coasts in a new order. Progress is kept by position, so a save from before it (layout under 2) has each
+// coast's record moved to where that coast now stands: LAYOUT_FROM[new position] = its position in v0.19.0.
 function cleanSave(m){
-  const o={schema:SCHEMA,muted:m.muted===true,bays:sNum(m.bays,0,1e9,0),nightsHome:sNum(m.nightsHome,0,1e9,0),nights:sNum(m.nights,0,1e9,0),daily:{}};
+  const lay=sNum(m.layout,0,LAYOUT,0),from=i=>lay<LAYOUT&&LAYOUT_FROM[i]!=null?LAYOUT_FROM[i]:i;
+  const o={schema:SCHEMA,layout:LAYOUT,muted:m.muted===true,bays:sNum(m.bays,0,1e9,0),nightsHome:sNum(m.nightsHome,0,1e9,0),nights:sNum(m.nights,0,1e9,0),daily:{}};
   const d=sObj(m.daily);let n=0;for(const k of Object.keys(d)){const v=d[k];if(n<4000&&DAY_RE.test(k)&&v&&typeof v==='object'){o.daily[k]={home:sNum(v.home,0,3,0),strikes:sNum(v.strikes,0,999,0)};n++;}}
-  for(let i=0;i<COASTS.length;i++){const b=sObj(m[SKEY(i)]).bays;
+  for(let i=0;i<COASTS.length;i++){const b=sObj(m[SKEY(from(i))]).bays;
     o[SKEY(i)]={bays:(Array.isArray(b)?b.slice(0,COAST_N):[]).map(r=>r&&typeof r==='object'?{lamps:sNum(r.lamps,0,3,0),dry:r.dry===true,tries:sNum(r.tries,0,1e6,0),spare:r.spare===true,first:r.first===true}:null)};}
   const inv=sObj(m.inv);o.inv={ink:sNum(inv.ink,0,999,0),light:sNum(inv.light,0,999,0),tide:sNum(inv.tide,0,999,0)};
   const c=sObj(m.cards),sn=sObj(c.seen);o.cards={off:c.off===true,seen:{}};n=0;for(const k of Object.keys(sn))if(n<64&&/^[a-z][a-z0-9]{0,15}$/.test(k)&&sn[k]){o.cards.seen[k]=1;n++;}
@@ -723,7 +733,7 @@ async function loadMeta(){let raw=await Store.get(SAVE_KEY);
   const kept=await Native.vaultGet();if(kept){let a=null,b=null;try{a=raw?JSON.parse(raw):null;}catch(e){}try{b=JSON.parse(kept);}catch(e){}if(b&&typeof b==='object'&&b.schema===SCHEMA&&(!a||typeof a!=='object'||sNum(b.stamp,0,9e15,0)>sNum(a.stamp,0,9e15,0)))raw=kept;}
   if(!raw)return;try{const m=JSON.parse(raw);if(m&&typeof m==='object'&&!Array.isArray(m)&&m.schema===SCHEMA){META=cleanSave(m);
     // a save from before v0.16 has no cards: credit its player with what they have already met
-    if(!(m.cards&&typeof m.cards==='object')&&(META.nights>0||META.bays>0)){const sn=META.cards.seen,FEAT=[null,'current','river',null,'cloud',null,null,null,'lanes','six'];
+    if(!(m.cards&&typeof m.cards==='object')&&(META.nights>0||META.bays>0)){const sn=META.cards.seen,FEAT=[null,'current','river',null,'lanes','cloud',null,null,null,'six'];
       for(const id of['dusk','draw','ink','night','wreck','tide','again','guided'])sn[id]=1;
       FEAT.forEach((f,i)=>{if(META[SKEY(i)].bays.length){sn.lamps=1;sn.marks=1;if(f)sn[f]=1;if(f==='river')sn.barges=1;}});
       if(Object.keys(META.daily).length)sn.log=1;if(META.inv.ink||META.inv.light||META.inv.tide)sn.supplies=1;}
@@ -777,12 +787,12 @@ function showLog(){const e=$('logline');if(!e)return;layUp();const run=logRun(),
 const COASTS=[{name:'The Strait',seeds:[874466113,654379450,74939381,3846542944,2299479309,3696375929,1445608987,971365964,1029730873,809644210],blurb:'Ten bays, each harder than the last.'},
   {name:'The River Mouths',seeds:[2322889133,1727192044,3038527770,144467827,797210223,2471611411,1651080545,1430993882,2389042918,2436118231],blurb:'A river runs out into every bay, and its current carries her off her line.',need:12},
   {name:'The River',seeds:[2368863991,1879055496,2670285033,309098165,1088772963,1146190868,1892310428,3859646094,1681938303,3329219280],blurb:'Upriver, west to east, port by port, round islets and through forks. The first night is still water; the second, the river runs against her; the third, unlit barges drift from bank to bank.',need:12},
-  {name:'The Lighthouse',seeds:[2724059482,2724035427,364519,405038,445525,2724126799,1150884961,2301279950,1150833043,2723178923],blurb:'One beam sweeps the bay while you draw, round and round. You see only what it lights.',need:12},
-  {name:'The Low Cloud',seeds:[285103042,2642279177,1867827259,2340858135,1704893358,4062069493,1118185012,3228987523,2294047965,360267537],blurb:'Cloud crosses the bay while you draw and hides what lies under it. Wait and it passes. The light does not wait.',need:12},
-  {name:'The Ice',seeds:[2319282780,645990571,2890425654,1499860893,3849636644,1901458089,4149728330,2232725521,806770947,2800431842],blurb:'Bergs drift down the wind all night. Ink where the ice is going, not where it lies.',need:12},
+  {name:'The Icy Coast',seeds:[2319282780,645990571,2890425654,1499860893,3849636644,1901458089,4149728330,3536995043,806770947,472015836],blurb:'Bergs drift round their loops all night and all day, always in sight. Ink where the ice will be when she passes.',need:12},
+  {name:'Trade Routes',seeds:[3303792209,3507101253,2721094596,2674019283,1867224274,2087310937,3128425719,3943767719,462999430,3340281754],blurb:'Ships run harbour to harbour all night, without lights. Trace a ship\u2019s length of a lane and she gives way to them; leave it off and she crosses blind.',need:12},
+  {name:'The Cloudy Coast',seeds:[285103042,2642279177,1867827259,2340858135,1704893358,4062069493,1118185012,3228987523,2294047965,360267537],blurb:'Cloud crosses the bay while you draw and hides what lies under it. Wait and it passes. The light does not wait.',need:12},
   {name:'The Short Days',seeds:[4066468903,3348523589,263656065,2249252476,3037377799,15650068,2954138484,2443922660,716388090,2150486753],blurb:'Winter. The sun is down early and the dusk goes in a breath, shorter each night, and the ice is still about.',need:12},
   {name:'The Pirate Coast',seeds:[1003116767,2687963715,1856987089,3773989898,270252139,1943544348,1124122461,2514687222,3837577687,3347769192],blurb:'Pirates lie at anchor in the bay. Sail into their sight and they give chase; touch their ship with ink and she keeps clear.',need:12},
-  {name:'The Roads',seeds:[3303792209,3507101253,2721094596,2674019283,1867224274,2087310937,3128425719,3943767719,462999430,3340281754],blurb:'Ships run harbour to harbour all night, without lights. Trace a ship\u2019s length of a lane and she gives way to them; leave it off and she crosses blind.',need:12},
+  {name:'The Lighthouse',seeds:[2724059482,2724035427,364519,405038,445525,2724126799,1786661177,1018959254,3885215167,2724617280],blurb:'One beam sweeps the bay while you draw, round and round. You see only what it lights.',need:12},
   {name:'The Long Passage',seeds:[1797074689,1576988026,963992719,474184224,3222087885,307239590,2368217563,2860291579,1952339449,1732252786],blurb:'Six lamps a night, one bottle, and everything the nine coasts before it have taught.',need:12}];
 const SKEY=i=>i?'coast'+(i+1):'coast';
 const STORES=()=>COASTS.map((_,i)=>(META[SKEY(i)]&&Array.isArray(META[SKEY(i)].bays))?META[SKEY(i)]:(META[SKEY(i)]={bays:[]}));
@@ -806,13 +816,13 @@ function startBay(daily,seed,ci){
   plog('B',S.ci!=null?S.co+1:0,S.ci!=null?S.ci+1:(S.daily?-1:0));
   restartBay();}
 // Start over: the same bay from its first dusk, with a blank chart.
-function restartBay(){if(!S.bay)return;S.spareMin=1;S.chart=newChart(S.bay);S.ni=0;S.results=[];S.full=false;S.toldRed=false;S.wasGuided=false;S.N=null;disarm();startDusk();}
+function restartBay(){if(!S.bay)return;S.iceT=0;S.spareMin=1;S.chart=newChart(S.bay);S.ni=0;S.results=[];S.full=false;S.toldRed=false;S.wasGuided=false;S.N=null;disarm();startDusk();}
 function leave(){if(S.phase==='dusk'||S.phase==='night')plog('Q',S.ni+1,S.phase==='dusk'?0:1);S.phase='title';timers.length=0;S.N=null;setSea(0);setPen(0);caption('','');buttons([]);hint('');disarm();
   el.hud.classList.add('hide');$('bLeave').classList.add('hide');$('bOver').classList.add('hide');
   if(S.ci!=null)showCoast();else{$('coast').style.display='none';el.title.style.display='flex';showLog();}}
 function showCoast(){S.phase='title';if(S.co==null)S.co=0;el.title.style.display='none';$('coast').style.display='flex';
-  const NC2=COASTS.length,nx=(S.co+1)%NC2,pv=(S.co+NC2-1)%NC2,C=COASTS[S.co],other=COASTS[nx],have=nx>0?lampsOn(STORES()[nx-1]):0,locked=!DEV&&nx>0&&have<other.need;S.nextCo=nx;S.prevCo=pv;
-  const pLock=!DEV&&pv>0&&lampsOn(STORES()[pv-1])<12;$('bPrev').textContent='\u2039 '+COASTS[pv].name;$('bPrev').disabled=pLock;$('bPrev').style.opacity=pLock?.4:1;$('bPrev').style.display=S.co===0&&pLock?'none':'';
+  const NC2=COASTS.length,nx=(S.co+1)%NC2,pv=(S.co+NC2-1)%NC2,C=COASTS[S.co],other=COASTS[nx],have=nx>0?lampsOn(STORES()[nx-1]):0,locked=!DEV&&nx>0&&have<other.need&&!STORES()[nx].bays.some(Boolean);S.nextCo=nx;S.prevCo=pv;
+  const pLock=!DEV&&pv>0&&lampsOn(STORES()[pv-1])<12&&!STORES()[pv].bays.some(Boolean);$('bPrev').textContent='\u2039 '+COASTS[pv].name;$('bPrev').disabled=pLock;$('bPrev').style.opacity=pLock?.4:1;$('bPrev').style.display=S.co===0&&pLock?'none':'';
   $('cTitle').textContent=(S.co+1)+'. '+C.name+(DEV?' \u00b7 dev':'');$('cBlurb').textContent=C.blurb+(!cardsOn()||cardSeen('lamps')?' Every night she gets home lights a lamp; two lamps open the next bay.':'')+(!cardsOn()||cardSeen('marks')?' Marks: DRY (no strikes), SPARE (a third of every bottle unused), FIRST (three lamps on the first try).':'');
   $('bOther').textContent=locked?other.name+' \u2014 '+have+'/'+other.need+' lamps here':(nx===0?'\u2039 '+other.name:other.name+' \u203a');$('bOther').disabled=locked;$('bOther').style.opacity=locked?.4:1;
   let next=-1;for(let i=0;i<COAST_N;i++)if(bayOpen(i)&&bayRec(i).lamps<3&&next<0)next=i;
@@ -974,7 +984,7 @@ function startDusk(){
 function startNight(){
   S.phase='night';S.dark=1;S.stroke=null;setPen(0);
   S.spareMin=Math.min(S.spareMin==null?1:S.spareMin,S.chart.ink/Math.max(1,S.inkCap));
-  S.N=nightNew(S.bay,S.chart,S.ni);S.N.limit+=(S.tideBonus||0);S.ff=false;
+  S.N=nightNew(S.bay,S.chart,S.ni,S.iceT||0);S.N.limit+=(S.tideBonus||0);S.ff=false;
   el.mInk.classList.add('hide');el.mTide.classList.remove('hide');
   caption('Night',S.ni===0?'She trusts blank paper.':'',2.6);
   buttons([]);hint('hold to hurry');
@@ -1000,7 +1010,7 @@ function startDawn(){
   const cnt=n=>n?num(n):'none',tally='Your chart: '+cnt(marked)+' in your hand, '+cnt(red)+' in red, of '+nR+'.';
   let line2='<br><i>'+(found?'She found '+rocks+' you left off. ':(N.made?'':'She struck nothing; your ink sent her the long way round. '))+tally+'</i>';
   if(N.falses)line2+='<br>She steered for '+(N.falses===1?'a false light':num(N.falses)+' false lights')+' you did not strike out.';
-  if(N.hits.some(h=>h.berg!=null))line2+='<br>Ice met her in the dark. It had drifted since dusk.';
+  if(N.hits.some(h=>h.berg!=null))line2+='<br>Ice met her on its round. Ink where it will be when she passes.';
   if(N.hits.some(h=>h.pirate!=null))line2+='<br>Pirates ran her down. Touch their ship with ink and she keeps out of their sight.';
   if(N.hits.some(h=>h.barge!=null))line2+='<br>A barge met her in the dark. It had drifted on across the river.';
   if(N.hits.some(h=>h.lane!=null))line2+='<br>A ship crossed her bows. Its lane is on the chart now, in red.';
@@ -1275,15 +1285,16 @@ function vBars(c,t){const d=.05,two=t>=4.4,u=two?t-4.4:t,S0=[50,214],L1=[120,72]
   c.save();c.globalAlpha=fade;vBoat(c,d,e.x,e.y,e.h);c.restore();
   if(!two){vRing(c,e.x,e.y,vq(u,3.3,4.1),'#1c2430');vCross(c,e.x,e.y,vq(u,3.3,3.4)*fade,'#1c2430');}}
 function vBergPath(c,x,y,r,rot){c.beginPath();const R=[1,.82,1.12,.86,1.05,.9];for(let k=0;k<6;k++){const a=rot+k/6*6.283;k?c.lineTo(x+Math.cos(a)*r*R[k],y+Math.sin(a)*r*R[k]):c.moveTo(x+Math.cos(a)*r*R[k],y+Math.sin(a)*r*R[k]);}c.closePath();}
-function vIce(c,t){const d=.05,two=t>=4.6,u=two?t-4.6:t,B0=[70,95],B1=[330,142],S0=[150,226],Lm=[290,50],X=[231,124],A=[S0,Lm],P=two?[S0,[196,96],Lm]:A,col=vInkCol(d);vPaper(c,d);vLand(c,d,vShoreY);
-  vRock(c,d,110,180,13,4);vRock(c,d,330,200,12,8);
-  c.save();c.strokeStyle=col;c.lineWidth=1.5;c.setLineDash([2,6]);c.beginPath();c.moveTo(B0[0],B0[1]);c.lineTo(B1[0],B1[1]);c.stroke();c.setLineDash([]);c.beginPath();
-  for(let q=1;q<=4;q++){const x=B0[0]+(B1[0]-B0[0])*q/4,y=B0[1]+(B1[1]-B0[1])*q/4;c.moveTo(x-1.4,y-8);c.lineTo(x+1.4,y+8);}c.stroke();
-  vBergPath(c,B1[0],B1[1],19,.4);c.setLineDash([3,4]);c.stroke();c.setLineDash([]);c.restore();
+function vIce(c,t){const d=.05,two=t>=4.6,u=two?t-4.6:t,S0=[150,226],Lm=[290,50],X=[231,124],A=[S0,Lm],P=two?[S0,[196,96],Lm]:A,col=vInkCol(d);vPaper(c,d);vLand(c,d,vShoreY);
+  // one berg on its loop: at the moment she passes X it is at X; the dashed ring is that loop, the arrows its way round
+  const RX=60,RY=34,A0=.4,CX=X[0]-RX*Math.cos(A0),CY=X[1]-RY*Math.sin(A0),at=a=>[CX+RX*Math.cos(a),CY+RY*Math.sin(a)];
+  vRock(c,d,110,190,13,4);vRock(c,d,330,200,12,8);
+  c.save();c.strokeStyle=col;c.lineWidth=1.5;c.setLineDash([2,6]);c.beginPath();c.ellipse(CX,CY,RX,RY,0,0,6.2832);c.stroke();c.setLineDash([]);c.beginPath();
+  for(let q=0;q<4;q++){const a=q*1.5708+.8,[x,y]=at(a),tx=-RX*Math.sin(a),ty=RY*Math.cos(a),m=Math.hypot(tx,ty),ux=tx/m,uy=ty/m;c.moveTo(x-ux*5-uy*4,y-uy*5+ux*4);c.lineTo(x+ux*3,y+uy*3);c.lineTo(x-ux*5+uy*4,y-uy*5-ux*4);}c.stroke();
+  vBergPath(c,X[0],X[1],17,.4);c.setLineDash([3,4]);c.stroke();c.setLineDash([]);c.restore();
   if(two)vInk(c,d,[[212,110],[250,140]],1);else vInk(c,d,[[212,110],[250,140]],vz(t,3.5,4.3));
-  const k=vq(u,.5,4),gx=B0[0]+(B1[0]-B0[0])*k,gy=B0[1]+(B1[1]-B0[1])*k,meet=.62,p=two?k:Math.min(k,meet)/meet*.575,e=vAt(P,two?k:p);
-  c.save();c.globalAlpha=.5;vBergPath(c,gx,gy,19,.4);c.strokeStyle=col;c.lineWidth=1.6;c.stroke();c.restore();
-  vBergPath(c,B0[0],B0[1],19,.4);c.fillStyle=mixc([250,247,238],NIGHT,d);c.fill();c.strokeStyle=col;c.lineWidth=2.2;c.stroke();c.lineWidth=1.1;c.beginPath();for(let q=0;q<6;q+=2){const a=.4+q/6*6.283;c.moveTo(B0[0]+3,B0[1]);c.lineTo(B0[0]+Math.cos(a)*18,B0[1]+Math.sin(a)*18);}c.stroke();
+  const k=vq(u,.5,4),meet=.62,p=two?k:Math.min(k,meet)/meet*.575,e=vAt(P,two?k:p),[gx,gy]=at(A0+(Math.min(k,two?1:meet)-meet)*2.6);
+  vBergPath(c,gx,gy,17,.4);c.fillStyle=mixc([250,247,238],NIGHT,d);c.fill();c.strokeStyle=col;c.lineWidth=2.2;c.stroke();c.lineWidth=1.1;c.beginPath();for(let q=0;q<6;q+=2){const a=.4+q/6*6.283;c.moveTo(gx+3,gy);c.lineTo(gx+Math.cos(a)*16,gy+Math.sin(a)*16);}c.stroke();
   vCourse(c,d,P,t);vLamp(c,d,Lm[0],Lm[1],1,{pier:[290,vShoreY(290)],nx:-24,ny:6,pulse:two?vq(u,4,4.6):0});vBoat(c,d,e.x,e.y,e.h);
   if(!two){vRing(c,X[0],X[1],vq(t,2.67,3.4),'#1c2430');vCross(c,X[0],X[1],vq(t,2.67,2.75)*(1-vq(t,4.3,4.6)),'#1c2430');}
   vPenK(c,d,t,[[3.1,208,98,1],[3.5,212,110,0],[4.3,250,140,0],[4.6,260,130,1]]);}
@@ -1334,7 +1345,7 @@ const CARDS={
   cloud:{k:'New on this coast',t:'Low cloud',l:'Cloud hides what lies under it. Wait and it passes. The light won\u2019t.',h:'Cloud is crossing the bay. Wait and it passes; the light will not.',len:7.8,s:2.2,draw:vCloud},
   winter:{k:'New on this coast',t:'Winter dusk',l:'The sun sets early here, and fast, sooner each night. Draw what matters first.',h:'Winter: the sun is going fast tonight. Ice is about.',len:8.6,s:1.2,draw:vWinter},
   pirates:{k:'New on this coast',t:'Pirates',l:'Sail into their sight and they give chase. Touch their ship with ink: she keeps clear.',h:'Pirates lie in the bay. Touch their ship with ink and she keeps out of their sight.',len:9.4,s:4.9,draw:vPirates},
-  ice:{k:'New on this coast',t:'Ice',l:'It drifts all night. Ink where it will be, not where it lies.',h:'Ice drifts down the wind all night. The dotted track is where it will go; each tick is a quarter of the tide.',len:9.2,s:7.2,draw:vIce},
+  ice:{k:'New on this coast',t:'Ice',l:'Ice drifts round its loop, always in sight. Ink where it will be when she passes.',h:'Each berg runs its dashed loop all dusk and all night, never stopping. The arrows show its way round.',len:9.2,s:7.2,draw:vIce},
   lanes:{k:'New on this coast',t:'Shipping lanes',l:'Trace a ship\u2019s length of a lane and she gives way to its ships.',h:'Ships run the dotted lanes harbour to harbour, without lights. Trace a ship’s length of a lane and she will give way to them.',len:9.6,s:6.9,draw:vLanes},
   six:{k:'New on this coast',t:'The long passage',l:'Six lamps a night, one bottle. Ink only where her course runs.',h:'Six lamps tonight, and everything this coast has taught her.',len:6,s:4.8,draw:vSix}
 };
@@ -1386,7 +1397,7 @@ function tideRefresh(base){if(!S.bay||S.phase!=='dusk')return;const b=S.tideBonu
   if(base||!S.tideBase)S.tideBase=Math.max(.1,tideSpare(S.bay,S.chart,S.ni,b,true));S.tideLeft=tideSpare(S.bay,S.chart,S.ni,b);}
 // The first night only: her course as the chart stands is pencilled in, up to the first thing she would strike, and the light waits for the first stroke.
 const GUIDE_CAP='Tonight only, her course is pencilled in. Strike through whatever it runs into.';
-function guideRefresh(){if(!S.guide||!S.bay)return;const cc=cloneChart(S.chart),N=nightNew(S.bay,cc,S.ni);let hit=null,g=0;
+function guideRefresh(){if(!S.guide||!S.bay)return;const cc=cloneChart(S.chart),N=nightNew(S.bay,cc,S.ni,S.iceT||0);let hit=null,g=0;
   while(!N.done&&g++<20000){nightStep(N,S.bay,cc,1/30);hit=N.events.find(e=>e.k==='strike');if(hit)break;N.events.length=0;}
   S.guideTrack=N.track.slice();if(hit)S.guideTrack.push({x:hit.x,y:hit.y});
   S.guideHit=hit?{x:hit.x,y:hit.y,hdg:hit.hdg,rock:hit.rock!=null?S.bay.rocks[hit.rock]:null}:null;
@@ -1411,7 +1422,7 @@ function update(dt){
   for(let i=timers.length-1;i>=0;i--){const tm=timers[i];tm.t-=dt;if(tm.t<=0){timers.splice(i,1);tm.fn();}}
   if(S.shake>0)S.shake=Math.max(0,S.shake-dt*22);
   for(const r of S.rings)r.t+=dt;while(S.rings.length&&S.rings[0].t>1.2)S.rings.shift();
-  if(S.phase==='dusk'){S.cloudT+=dt;
+  if(S.phase==='dusk'){S.cloudT+=dt;S.iceT=(S.iceT||0)+dt;
     if(!S.began){S.wait+=dt;if(!S.guide&&!S.wasGuided&&S.wait>(S.ni===0?3.5:0.6))S.began=true;}
     if(S.began)S.duskT+=dt;
     const DU=duskLen(S.bay,S.ni),GR=Math.min(CFG.GRACE,DU*.12);
@@ -1420,7 +1431,7 @@ function update(dt){
     if(S.duskT>=DU)startNight();
   }else if(S.phase==='night'){
     const N=S.N,steps=S.ff?4:1;
-    for(let k=0;k<steps&&!N.done;k++)nightStep(N,S.bay,S.chart,dt);
+    for(let k=0;k<steps&&!N.done;k++)nightStep(N,S.bay,S.chart,dt);S.iceT=N.bt0+N.t;
     while(N.events.length){const e=N.events.shift();
       if(e.k==='strike'){SFX.crunch();Native.buzz('strike');S.shake=7;S.rings.push({x:e.x,y:e.y,t:0});
         if(!S.toldRed){S.toldRed=true;caption('','The bay marks what you didn’t.',2.8);}}
@@ -1432,7 +1443,7 @@ function update(dt){
     if(left<5&&sec!==lastTide){lastTide=sec;SFX.tick();}
     if(N.done)startDawn();
   }else if(S.phase==='dawn'||S.phase==='final'){
-    S.dawnT+=dt;S.dark=1-smooth(S.dawnT/2.2);
+    S.dawnT+=dt;S.iceT=(S.iceT||0)+dt;S.dark=1-smooth(S.dawnT/2.2);
     // the readback: her night retraced in order, each strike landing as the sweep reaches it
     const N=S.N,f=clamp((S.dawnT-0.6)/S.sweepDur,0,1);S.sweepK=Math.floor(f*(N.track.length-1));
     while(S.sweepHits<N.hits.length&&N.hits[S.sweepHits].ti<=S.sweepK){S.sweepHits++;SFX.tick();}
@@ -1568,6 +1579,11 @@ function drawLighthouse(c,b,d,on){c.save();c.translate(b.x,b.y);if(VIEW.rot)c.ro
   c.lineWidth=1.8;c.strokeStyle=ink;c.fillStyle=paper;c.beginPath();c.moveTo(-6,4);c.lineTo(-4,-20);c.lineTo(4,-20);c.lineTo(6,4);c.closePath();c.fill();c.stroke();
   c.fillStyle=RED;c.fillRect(-5,-8,10,3);c.fillRect(-4.4,-15,8.8,3);
   c.fillStyle=on?'#ffe9a8':paper;c.beginPath();c.rect(-4.5,-27,9,7);c.fill();c.stroke();c.fillStyle=ink;c.beginPath();c.moveTo(-5.5,-27);c.lineTo(0,-32);c.lineTo(5.5,-27);c.closePath();c.fill();c.restore();}
+function drawBerg(c,b,t,fill,line,loop){c.save();c.strokeStyle=loop;c.lineWidth=1.4;c.setLineDash([2,6]);c.beginPath();
+  for(let k=0;k<=64;k++){const q=bergPos(b,b.T*k/64);k?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y);}c.stroke();c.setLineDash([]);
+  c.fillStyle=loop;for(let k=0;k<4;k++){const tk=b.T*(k+.5)/4,q=bergPos(b,tk),q2=bergPos(b,tk+.3),a=Math.atan2(q2.y-q.y,q2.x-q.x);c.save();c.translate(q.x,q.y);c.rotate(a);c.beginPath();c.moveTo(6,0);c.lineTo(-3,4);c.lineTo(-3,-4);c.closePath();c.fill();c.restore();}
+  const p=bergPos(b,t);bergPath(c,b,p.x,p.y);c.fillStyle=fill;c.fill();c.strokeStyle=line;c.lineWidth=2.2;c.stroke();c.lineWidth=1.1;c.beginPath();
+  for(let k=0;k<b.rad.length;k+=2){const a=b.rot+k/b.rad.length*6.283;c.moveTo(p.x,p.y);c.lineTo(p.x+Math.cos(a)*b.rad[k]*.8,p.y+Math.sin(a)*b.rad[k]*.8);}c.stroke();c.restore();}
 function bergPath(c,b,x,y){c.beginPath();const n=b.rad.length;for(let k=0;k<n;k++){const a=b.rot+k/n*6.283,px=x+Math.cos(a)*b.rad[k],py=y+Math.sin(a)*b.rad[k];k?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();}
 function drawShip(c,g,col){c.save();c.translate(g.x,g.y);c.rotate(Math.atan2(g.by-g.ay,g.bx-g.ax));c.fillStyle=col;c.beginPath();c.moveTo(21,0);c.lineTo(12,5.5);c.lineTo(-19,5.5);c.lineTo(-19,-5.5);c.lineTo(12,-5.5);c.closePath();c.fill();c.restore();}
 function render(){
@@ -1605,14 +1621,8 @@ function render(){
   if(S.phase!=='dusk')drawInk(c,ch,d); // your ink lies over everything the bay shows
   if(S.phase==='dusk'){const tt=S.cloudT||0,col=mixc(INK,CREAM,d,Math.max(.2,1-d)),T=bay.tours[S.ni].limit;
     drawInk(c,ch,d,'marks');
-    // ice: where it lies now, the track it will drift down tonight (a tick each quarter of the tide), and where it ends
-    for(const b of bay.bergs){const te=Math.min(b.tEnd,T),ex=b.x0+b.vx*te,ey=b.y0+b.vy*te,sp=Math.hypot(b.vx,b.vy),ux=b.vx/sp,uy=b.vy/sp;
-      c.strokeStyle=col;c.lineWidth=1.5;c.setLineDash([2,6]);c.beginPath();c.moveTo(b.x0,b.y0);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
-      c.beginPath();for(let q=1;q<=4;q++){const tq=T*q/4;if(tq>te+.01)break;const x=b.x0+b.vx*tq,y=b.y0+b.vy*tq;c.moveTo(x-uy*8,y+ux*8);c.lineTo(x+uy*8,y-ux*8);}c.stroke();
-      bergPath(c,b,ex,ey);c.setLineDash([3,4]);c.stroke();c.setLineDash([]);
-      const gh=bergPos(b,(tt%5)/5*te);c.globalAlpha=.35;bergPath(c,b,gh.x,gh.y);c.stroke();c.globalAlpha=1;
-      bergPath(c,b,b.x0,b.y0);c.fillStyle=mixc([250,247,238],NIGHT,d);c.fill();c.lineWidth=2.2;c.stroke();
-      c.lineWidth=1.1;c.beginPath();for(let k=0;k<b.rad.length;k+=2){const a=b.rot+k/b.rad.length*6.283;c.moveTo(b.x0+ux*3,b.y0+uy*3);c.lineTo(b.x0+Math.cos(a)*b.rad[k],b.y0+Math.sin(a)*b.rad[k]);}c.stroke();}
+    // ice: each berg where it is now, on the loop it keeps to (arrows show which way round it goes)
+    for(const b of bay.bergs)drawBerg(c,b,S.iceT||0,mixc([250,247,238],NIGHT,d),col,col);
     // barges: where each lies when she casts off, the line it drifts to and fro on, and (faint) where it will be as the night goes
     for(const g of bay.barges||[]){if(S.ni<g.from)continue;const ux=Math.cos(g.ang),uy=Math.sin(g.ang);
       c.strokeStyle=col;c.lineWidth=1.5;c.setLineDash([2,6]);c.beginPath();c.moveTo(g.x0,g.y0);c.lineTo(g.x1,g.y1);c.stroke();c.setLineDash([]);
@@ -1653,6 +1663,8 @@ function render(){
     const L=N.stops[N.stop];if(L){const pulse=.75+.25*Math.sin(performance.now()/300);
       const g=c.createRadialGradient(L.x,L.y,0,L.x,L.y,95);g.addColorStop(0,'rgba(239,230,208,'+(.55*pulse)+')');g.addColorStop(.25,'rgba(239,230,208,.14)');g.addColorStop(1,'rgba(239,230,208,0)');
       c.fillStyle=g;c.beginPath();c.arc(L.x,L.y,95,0,7);c.fill();c.fillStyle='#fff7e2';c.beginPath();c.arc(L.x,L.y,4.5,0,7);c.fill();}
+    // ice, always in sight
+    for(const b of bay.bergs)drawBerg(c,b,N.bt0+N.t,'rgba(239,230,208,.16)','rgba(239,230,208,.7)','rgba(239,230,208,.14)');
     // pirates, once they are under way
     (N.pir||[]).forEach((q,k)=>{const P=bay.pirates[k];c.globalAlpha=q.m===1?.9:.35;drawPirate(c,q.x,q.y,q.h!=null?q.h:-Math.PI/2,'#d9c9b0','#c0473c');c.globalAlpha=1;
       if(q.m===0&&ch.pw.has(k)){c.strokeStyle='rgba(239,230,208,.18)';c.lineWidth=1.4;c.setLineDash([10,5]);c.beginPath();c.arc(P.x,P.y,P.R,0,6.2832);c.stroke();c.setLineDash([]);}});
@@ -1668,6 +1680,7 @@ function render(){
   if(N&&(S.phase==='dawn'||S.phase==='final')){const tr=N.track,k=Math.min(S.sweepK,tr.length-1);
     c.strokeStyle=mixc(INK,PENCIL,d,.6);c.lineWidth=1.6;c.setLineDash([2,6]);c.beginPath();for(let i=0;i<=k;i++)i?c.lineTo(tr[i].x,tr[i].y):c.moveTo(tr[i].x,tr[i].y);c.stroke();c.setLineDash([]);
     bay.tours[S.ni].stops.forEach((L,i)=>drawLampMark(c,L,mixc(INK,CREAM,d),0,i+1));
+    for(const b of bay.bergs)drawBerg(c,b,S.iceT||0,mixc([250,247,238],NIGHT,d),mixc(INK,CREAM,d),mixc(INK,CREAM,d,.4));
     // the lanes, at dawn: red where a ship taught her, firm where your ink did
     bay.lanes.forEach((L,k)=>{if(S.ni<L.from)return;const red=ch.lanesRed.has(k);if(red&&!N.hits.slice(0,S.sweepHits).some(h=>h.lane===k)&&N.hits.some(h=>h.lane===k))return;c.globalAlpha=smooth((S.dawnT-0.7)/2.4)*(red||ch.lanes.has(k)?.9:.45);c.strokeStyle=red?RED:mixc(INK,CREAM,d);c.lineWidth=ch.lanes.has(k)?2.2:1.4;c.setLineDash(ch.lanes.has(k)?[10,5]:[2,7]);c.beginPath();L.s.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();c.setLineDash([]);c.globalAlpha=1;});
     for(let i=0;i<S.sweepHits;i++){const h=N.hits[i];c.strokeStyle=RED;c.lineWidth=2.6;c.beginPath();c.moveTo(h.x-6,h.y-6);c.lineTo(h.x+6,h.y+6);c.moveTo(h.x+6,h.y-6);c.lineTo(h.x-6,h.y+6);c.stroke();}

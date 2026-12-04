@@ -6,7 +6,7 @@ A single-file browser game with one verb: **draw**. You get twenty seconds of fa
 
 Your chart doesn't have to be true. It has to bring her home.
 
-**Status:** v0.19.0 (2026-12-03): barges adrift, a lighthouse coast in place of the Drying Shore, thicker and more varied cloud, a winter coast and a pirate coast. v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
+**Status:** v0.19.1 (2026-12-04): the coasts in a new order, ice on loops you can always see, three coasts renamed. v0.19.0 (2026-12-03): barges adrift, a lighthouse coast in place of the Drying Shore, thicker and more varied cloud, a winter coast and a pirate coast. v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
 
 **▶ Play in your browser: https://jeffersonpikejr.github.io/ink-before-dark/** — on an iPad or iPhone, Share → Add to Home Screen runs it full-screen.
 
@@ -53,6 +53,14 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.19.1 — A new order, ice on its rounds (2026-12-04)
+The owner's asks after playing. No rule the pilot sails by changes.
+- **The coasts in a new order:** 1 The Strait, 2 The River Mouths, 3 The River, 4 The Icy Coast, 5 Trade Routes, 6 The Cloudy Coast, 7 The Short Days, 8 The Pirate Coast, 9 The Lighthouse, 10 The Long Passage. The Ice is renamed the Icy Coast, the Roads Trade Routes and the Low Cloud the Cloudy Coast. Each coast keeps its own ten bays.
+- **Ice runs on loops.** Every berg now goes round a closed loop at a steady pace, drawn dashed with arrows for its way round. It is in sight at dusk, at night and at dawn, and it keeps going between them: where it stands when the dusk ends is where it is when she sets out, with no jump. Each loop is placed clear of every port and checked against that night's best course.
+- **Saves follow their coasts.** Progress is kept by position, so a save from before this version has each coast's record moved to the coast's new place (the save gains `layout: 2`). A coast you have already played stays open even if the coast now before it is not finished.
+- **Rebalance for the new places.** The Lighthouse, now ninth, adds current from its third bay and drying rocks on its late bays. The Icy Coast's late bays keep their cloud, which the card explains before the Cloudy Coast teaches it. Trade Routes add drying rocks late in place of bars.
+- New seeds where the new ice or the new mix needed them, so every chart still passes: a blank chart loses night 1 and a perfect one brings her home all three nights.
 
 ### v0.19.0 — Moving water, turning light (2026-12-03)
 The owner's asks after playing. Coast 4 changes completely; the River and the Low Cloud change in how they look and play; no rule the pilot sails by changes.
