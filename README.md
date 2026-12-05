@@ -6,7 +6,7 @@ A single-file browser game with one verb: **draw**. You get twenty seconds of fa
 
 Your chart doesn't have to be true. It has to bring her home.
 
-**Status:** v0.19.1 (2026-12-04): the coasts in a new order, ice on loops you can always see, three coasts renamed. v0.19.0 (2026-12-03): barges adrift, a lighthouse coast in place of the Drying Shore, thicker and more varied cloud, a winter coast and a pirate coast. v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
+**Status:** v0.20.1 (2026-12-05): inking a pirate ship no longer makes it harmless; she skirts their reach and has to outrun them. v0.20.0 (2026-12-04): tonight's bay as a daily challenge in three levels. v0.19.1 (2026-12-04): the coasts in a new order, ice on loops you can always see, three coasts renamed. v0.19.0 (2026-12-03): barges adrift, a lighthouse coast in place of the Drying Shore, thicker and more varied cloud, a winter coast and a pirate coast. v0.18.1 (2026-11-28): security fixes from a pre-submission audit (`store/SECURITY_AUDIT.md`); tutorial cards and a guided first night; the App Store wrapper builds and runs in the iOS Simulator on iPhone and iPad, and has been played by hand there on an iPhone and an iPad in both orientations, test ad included (not yet on a device). Otherwise frozen for a playtest. Ten coasts, 100 charts; App Store wrapper prepared, not yet built.
 
 **▶ Play in your browser: https://jeffersonpikejr.github.io/ink-before-dark/** — on an iPad or iPhone, Share → Add to Home Screen runs it full-screen.
 
@@ -53,6 +53,15 @@ One `index.html` (about 600 lines): canvas rendering, a Dijkstra pilot on an 8-u
 Debug API in the console: `IBD.start(seed)` · `IBD.step(seconds)` (drives time by hand when animation frames are asleep) · `IBD.pause()` · `IBD.still()` (no CSS transitions) · `IBD.pen([[x,y],…])` (draws through the real pointer handlers) · `IBD.castOff()` · `IBD.info()` · `IBD.bench(n)`.
 
 ## Changelog
+
+### v0.20.1 — Run for it (2026-12-05)
+The owner's ask after playing: a single dab of ink on a pirate ship made it harmless, because she then kept out of the whole circle it watches. Now the dab is a warning, not a wall.
+- **Inked, the pirates' reach goes on her chart, not their whole sight.** A firm ink ring at three quarters of their circle appears round the ship. She keeps out of that ring. The rest of their water she will cross when it is the shorter way, though it costs her twice its length in planning, so she cuts across the edge and not the middle.
+- **They still give chase.** Cross their water and they weigh anchor and come after her at 0.84 of her speed, leaving a red wake. Warned and kept moving, she outruns them: they turn for home once she is a third of their circle clear of it ("She outran them" the first time). Anything that holds her up in their water (a rock you left off, a ship she gives way to, a turn back at a lamp) lets them catch her, and a catch costs what a strike costs.
+- **The chase is shorter for everyone.** Pirates now give up at 1.35 times their circle from the anchor instead of 1.9, so a lamp near their water is no longer a trap she cannot get out of. Unwarned, she still sails straight through.
+- Measured on the 11 pirate bays (33 nights): the slash bot (dab on the ship plus a stroke across every rock on its likely courses) was chased on 0 nights before and 13 now, caught on 4, home on 25 (was 22). The perfect-chart bot is chased on 11 and never caught. The fairness check in the generator is unchanged: keeping out of their whole circle still makes the tide on every night, so ink can always buy safety.
+- The card now shows her skirting the ring and the pirates chasing and turning back. The dawn line tells a warned player what went wrong.
+- Charts, cards, daily, native, offline, service worker, guard and bench pass.
 
 ### v0.20.0 — Tonight's bay, three ways (2026-12-04)
 The owner's design. Tonight's bay becomes a daily challenge; Another bay becomes practice.
