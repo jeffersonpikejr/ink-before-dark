@@ -117,6 +117,8 @@ All seven are playable and every chart passes `node test/charts.mjs`. They are f
 
 ## Now: the playtest gate (set by the Business Council review, 2026-11-25)
 
+**Week 1 skipped (the owner, 2026-12-02, confirmed 2026-12-14).** The ten-outside-tester stage and its 4-of-10 gate no longer apply, and TestFlight does not wait on them. Weeks 2 to 6 stand as written. The feature freeze stands until the owner lifts it.
+
 **Features are frozen at v0.14.** The Council scored the plan 4/10 as an ad business and 6/10 as a capped test, and named one thing: prove strangers come back before any more monetisation or store work beyond TestFlight. Nothing below the gate is built until the gate passes.
 
 | Week | Work | Gate |
